@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>RED STONE PVPダメージ計算機</title>
+    <meta name="theme-color" content="#140c0a">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kaisei+Tokumin:wght@700;800&display=swap">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <header>
+        <h1>RED STONE <span>PVPダメージ計算機</span></h1>
+        <div class="toolbar">
+            <button type="button" id="tab-detail" aria-pressed="true">物理ダメージ</button>
+            <button type="button" id="tab-compare" aria-pressed="false">物理の型比較</button>
+            <button type="button" id="tab-magic" aria-pressed="false">魔法ダメージ</button>
+            <button type="button" id="reset" class="plain">初期値に戻す</button>
+        </div>
+    </header>
+
+    <main>
+        <p id="warning" role="status" hidden>「—」の欄は計算できません。防御側のPVP防御力が攻撃側のPVP攻撃力を大きく上回っているか、最大表記ダメージが0です。</p>
+
+        <div id="panel-detail" class="panel">
+            <div class="side">
+                <section><h2>攻撃側</h2><div id="detail-att"></div></section>
+                <section><h2>防御側</h2><div id="detail-def"></div></section>
+            </div>
+            <div class="output">
+                <section class="summary">
+                    <div class="summary-head">
+                        <h2>1ヒットの期待値</h2>
+                        <span id="detail-defense" class="defense"></span>
+                        <p class="legend"><span class="key low"></span>運負け<span class="key high"></span>運勝ち</p>
+                    </div>
+                    <ul id="detail-bars" class="bars ranged"></ul>
+                </section>
+                <section>
+                    <h2>実ダメージ</h2>
+                    <p class="note">魔力の暴走とシールド指は、発動したときの値です。</p>
+                    <div id="detail-actual" class="scroll" tabindex="0"></div>
+                </section>
+                <section>
+                    <h2>運勝ち期待値</h2>
+                    <p class="note">魔力の暴走とシールド指は、発動率を踏まえた値です（運負けも同じ）。</p>
+                    <div id="detail-lucky" class="scroll" tabindex="0"></div>
+                </section>
+                <section>
+                    <h2>運負け期待値</h2>
+                    <div id="detail-unlucky" class="scroll" tabindex="0"></div>
+                </section>
+            </div>
+        </div>
+
+        <div id="panel-compare" class="panel stacked" hidden>
+            <div class="side">
+                <section><h2>攻撃側</h2><div id="compare-att" class="scroll"></div></section>
+                <section><h2>防御側</h2><div id="compare-def" class="scroll"></div></section>
+            </div>
+            <div class="output pair">
+                <section class="summary">
+                    <div class="summary-head">
+                        <h2>防御側Aへの運勝ち期待値</h2>
+                        <span id="compare-a-defense" class="defense"></span>
+                    </div>
+                    <ul id="compare-a-bars" class="bars"></ul>
+                    <div id="compare-a" class="scroll" tabindex="0"></div>
+                </section>
+                <section class="summary">
+                    <div class="summary-head">
+                        <h2>防御側Bへの運勝ち期待値</h2>
+                        <span id="compare-b-defense" class="defense"></span>
+                    </div>
+                    <ul id="compare-b-bars" class="bars"></ul>
+                    <div id="compare-b" class="scroll" tabindex="0"></div>
+                </section>
+            </div>
+        </div>
+
+        <div id="panel-magic" class="panel" hidden>
+            <div class="side">
+                <section><h2>攻撃側</h2><div id="magic-att"></div></section>
+                <section><h2>防御側</h2><div id="magic-def"></div></section>
+            </div>
+            <div class="output">
+                <section class="summary">
+                    <div class="summary-head">
+                        <h2>魔法ダメージの期待値</h2>
+                        <p class="legend"><span class="key low"></span>表記が最小<span class="key high"></span>表記が最大</p>
+                    </div>
+                    <ul id="magic-bars" class="bars ranged"></ul>
+                </section>
+                <section>
+                    <h2>発動ごとのダメージ</h2>
+                    <p class="note">表記の最小〜最大で計算した範囲です。期待値は、魔力の暴走10%とシールド指16%の発動率を踏まえた値です。</p>
+                    <div id="magic-results" class="scroll" tabindex="0"></div>
+                </section>
+                <section>
+                    <h2>√の中の上限</h2>
+                    <p class="note">4,000万に届くと、表記・人間型魔法ダメージ・PVP攻撃力を上げてもダメージは増えません。</p>
+                    <div id="magic-inside" class="scroll" tabindex="0"></div>
+                </section>
+                <section>
+                    <h2>補正の内訳</h2>
+                    <dl id="magic-factors" class="factors"></dl>
+                </section>
+                <section>
+                    <h2>魔法ダメージの入力について</h2>
+                    <ul class="tips">
+                        <li>初期値は、参考サイトの計算例（クレセント）と同じ条件です。</li>
+                        <li>二属性のスキルは、属性1と属性2の表記を合計します。単属性なら属性2は0のままにしてください。</li>
+                        <li>対人では属性補正が最低保証の30%になることが多いため、はじめは固定しています。属性弱化と属性抵抗から計算するときは固定を外してください。</li>
+                        <li>種族抵抗には、足の製錬や頭の人間型魔法ダメージ軽減などを含めます。</li>
+                        <li>勇猛は、条件を満たしたときだけオンにしてください。</li>
+                        <li>レベル差の補正や上限の扱いは、完全には解析されていません。</li>
+                    </ul>
+                </section>
+            </div>
+        </div>
+
+        <section class="help">
+            <div>
+            <h2>使い方</h2>
+            <ul>
+                <li>物理のグラフと表の「指定」の列は、防御側に入力した防御力での値です。ほかの列は50万刻みの目安です。</li>
+                <li>クリダメスキルは、戦士のブラッディアームス、メイドのインサイト（ダブクリのみ）、アーチャーのハンターズアイ、マスケのヒットアンドムーブとフォーカシングアラウンドが対象です。</li>
+                <li>霊術師のクルーエルソウルは「クルーエル」にチェックしてください。</li>
+                <li>最終ダメージスキルは未検証です。試す場合は「神の栄誉最終」に足してください。</li>
+                <li>入力内容はこのブラウザにだけ保存されます。</li>
+            </ul>
+            </div>
+            <div>
+            <h2>参考サイト</h2>
+            <ul>
+                <li><a href="https://rs-matomebu.com/spec/frontline/">まとめぶ（物理ダメージの計算式）</a></li>
+                <li><a href="https://rs-matomebu.com/spec/pvp-mahou-damage/">まとめぶ（対人魔法ダメージの計算式）</a></li>
+                <li><a href="https://plaza.rakuten.co.jp/ronfa/diary/202004060000/">ネトゲの記録（陽ペット）</a></li>
+                <li><a href="https://rsvzuiun.github.io/calc/dcdmg/">rsvzuiun（クリダメスキル）</a></li>
+            </ul>
+            </div>
+        </section>
+    </main>
+
+    <footer>非公式のファンツールです。ゲーム画像の著作権は権利者に帰属します。</footer>
+
+    <script src="js/calc.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>
