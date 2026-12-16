@@ -37,7 +37,7 @@
                         <span id="detail-defense" class="defense"></span>
                         <p class="legend"><span class="key low"></span>運負け<span class="key high"></span>運勝ち</p>
                     </div>
-                    <ul id="detail-bars" class="bars ranged"></ul>
+                    <ul id="detail-bars" class="bars"></ul>
                 </section>
                 <section>
                     <h2>実ダメージ</h2>
@@ -64,16 +64,18 @@
             <div class="output pair">
                 <section class="summary">
                     <div class="summary-head">
-                        <h2>防御側Aへの運勝ち期待値</h2>
+                        <h2>防御側Aへの期待値</h2>
                         <span id="compare-a-defense" class="defense"></span>
+                        <p class="legend"><span class="key low"></span>運負け<span class="key high"></span>運勝ち</p>
                     </div>
                     <ul id="compare-a-bars" class="bars"></ul>
                     <div id="compare-a" class="scroll" tabindex="0"></div>
                 </section>
                 <section class="summary">
                     <div class="summary-head">
-                        <h2>防御側Bへの運勝ち期待値</h2>
+                        <h2>防御側Bへの期待値</h2>
                         <span id="compare-b-defense" class="defense"></span>
+                        <p class="legend"><span class="key low"></span>運負け<span class="key high"></span>運勝ち</p>
                     </div>
                     <ul id="compare-b-bars" class="bars"></ul>
                     <div id="compare-b" class="scroll" tabindex="0"></div>
@@ -92,7 +94,7 @@
                         <h2>魔法ダメージの期待値</h2>
                         <p class="legend"><span class="key low"></span>表記が最小<span class="key high"></span>表記が最大</p>
                     </div>
-                    <ul id="magic-bars" class="bars ranged"></ul>
+                    <ul id="magic-bars" class="bars"></ul>
                 </section>
                 <section>
                     <h2>発動ごとのダメージ</h2>
@@ -108,17 +110,6 @@
                     <h2>補正の内訳</h2>
                     <dl id="magic-factors" class="factors"></dl>
                 </section>
-                <section>
-                    <h2>魔法ダメージの入力について</h2>
-                    <ul class="tips">
-                        <li>初期値は、参考サイトの計算例（クレセント）と同じ条件です。</li>
-                        <li>二属性のスキルは、属性1と属性2の表記を合計します。単属性なら属性2は0のままにしてください。</li>
-                        <li>対人では属性補正が最低保証の30%になることが多いため、はじめは固定しています。属性弱化と属性抵抗から計算するときは固定を外してください。</li>
-                        <li>種族抵抗には、足の製錬や頭の人間型魔法ダメージ軽減などを含めます。</li>
-                        <li>勇猛は、条件を満たしたときだけオンにしてください。</li>
-                        <li>レベル差の補正や上限の扱いは、完全には解析されていません。</li>
-                    </ul>
-                </section>
             </div>
         </div>
 
@@ -126,10 +117,9 @@
             <div>
             <h2>使い方</h2>
             <ul>
+                <li>点線の付いた項目名にカーソルを合わせると説明が出ます。スマホではタップしてください。</li>
                 <li>物理のグラフと表の「指定」の列は、防御側に入力した防御力での値です。ほかの列は50万刻みの目安です。</li>
-                <li>クリダメスキルは、戦士のブラッディアームス、メイドのインサイト（ダブクリのみ）、アーチャーのハンターズアイ、マスケのヒットアンドムーブとフォーカシングアラウンドが対象です。</li>
-                <li>霊術師のクルーエルソウルは「クルーエル」にチェックしてください。</li>
-                <li>最終ダメージスキルは未検証です。試す場合は「神の栄誉最終」に足してください。</li>
+                <li>魔法ダメージでは、レベル差の補正や上限の扱いは完全には解析されていません。</li>
                 <li>入力内容はこのブラウザにだけ保存されます。</li>
             </ul>
             </div>

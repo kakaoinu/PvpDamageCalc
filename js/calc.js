@@ -18,6 +18,20 @@
     const PURE5_EXPECTED = 1.05;      // 純粋5段：期待値での加算
     const PURE1_EXPECTED = 0.6;       // 純粋1段：期待値での加算
 
+    // ミニペット合成スキル。final: 最終ダメージ加算 / level: ミニペットスキルLvの上昇
+    const PET_SKILLS = {
+        none: { final: 0, level: 0 },
+        chowa: { final: 0, level: 2 },     // 陰陽調和
+        yugo: { final: 0, level: 1 },      // 陰陽融合
+        junou: { final: 0.3, level: 0 },   // 柔能制剛
+        goju: { final: 0.5, level: 0 },    // 剛柔之道
+    };
+    // ヘヴィウェザー（1体ごとのクリダメ加算）。perLevel: ミニペットスキルLv+1ごとの上昇
+    const HEAVY_WEATHER = {
+        crit: { base: 0.7, perLevel: 0.1 },         // クリティカル（運負け）
+        doubleCrit: { base: 0.14, perLevel: 0.02 }, // ダブルクリティカル（運勝ち）
+    };
+
     // ここから魔法
     const MAGIC_CAP = 40000000;       // √の中の上限
     const ELEMENT_MIN = 0.3;          // 属性補正の最低保証
@@ -36,23 +50,29 @@
         return attack / (1 + guard / attack) * (1 - def.damageReduction);
     }
 
-    function critBonus(att) {
-        return 1 + (att.cruel ? CRUEL_BONUS : 0) + att.critSkill;
+    // kind: "crit" = クリティカル（運負け） / "doubleCrit" = ダブルクリティカル（運勝ち）
+    function critBonus(att, kind) {
+        const weather = HEAVY_WEATHER[kind];
+        const heavyWeather = att.heavyWeather
+            ? att.heavyWeatherCount * (weather.base + weather.perLevel * PET_SKILLS[att.petSkill].level)
+            : 0;
+        return 1 + (att.cruel ? CRUEL_BONUS : 0) + att.critSkill + heavyWeather;
     }
 
     // 1ヒットの実ダメージ（魔力の暴走・シールド指は発動時の値）
     function actualDamage(att, def, defense) {
         const r = Math.sqrt(beforeRoot(att, def, defense));
-        const final = 1 + att.gloryFinal + att.flexFinal + (att.rampage ? RAMPAGE_BONUS : 0);
-        const crit = critBonus(att);
+        const final = 1 + att.gloryFinal + PET_SKILLS[att.petSkill].final + (att.rampage ? RAMPAGE_BONUS : 0);
+        const crit = critBonus(att, "crit");
+        const doubleCrit = critBonus(att, "doubleCrit");
         const white = (def.turningPoint ? TURNING_POINT : 1) * (def.shieldRing ? SHIELD_RING : 1);
         const heavy = white * (def.battleWeight ? BATTLE_WEIGHT : 1);
         return {
             white: r * final * white,
             crit: r * 2 * final * crit * heavy,
             pureCrit: r * 2 * (final + PURE_BONUS) * crit * heavy,
-            doubleCrit: r * 4 * final * crit * heavy,
-            pureDoubleCrit: r * 4 * (final + PURE_BONUS) * crit * heavy,
+            doubleCrit: r * 4 * final * doubleCrit * heavy,
+            pureDoubleCrit: r * 4 * (final + PURE_BONUS) * doubleCrit * heavy,
             smash: r * 3 * (final + (att.bloodthirst ? BLOODTHIRST_BONUS : 0)) * heavy,
         };
     }
@@ -60,8 +80,8 @@
     // 期待値。lucky: true = 運勝ち（ダブクリ4倍） / false = 運負け（クリ2倍）
     function expectedDamage(att, def, defense, lucky) {
         const r = Math.sqrt(beforeRoot(att, def, defense));
-        const final = 1 + att.gloryFinal + att.flexFinal + (att.rampage ? RAMPAGE_BONUS * RAMPAGE_RATE : 0);
-        const crit = critBonus(att);
+        const final = 1 + att.gloryFinal + PET_SKILLS[att.petSkill].final + (att.rampage ? RAMPAGE_BONUS * RAMPAGE_RATE : 0);
+        const crit = critBonus(att, lucky ? "doubleCrit" : "crit");
         const mult = lucky ? 4 : 2;
         const common = (def.turningPoint ? TURNING_POINT : 1) * (def.shieldRing ? SHIELD_RING_EXPECTED : 1);
         const heavy = common * (def.battleWeight ? BATTLE_WEIGHT : 1);
