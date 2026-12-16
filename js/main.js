@@ -8,31 +8,50 @@
     // type: number = そのままの数値 / percent = %で入力し小数で保持 / check = チェックボックス
     //       select = options の [値, 表示名] から選ぶ
     // hint: 項目名にカーソルを合わせたときに出す説明
+    const PVP_ATTACK_HINT = [
+        "45クレスト5枚：225%",
+        "PVP攻防クリーチャー：55%",
+        "45クレスト5枚+PVP攻防クリーチャーバッジ：293%",
+        "ワールドキュア：5%",
+        "灼熱変換武器：46%",
+        "滅亡指：6%",
+    ].join("\n");
+    const PVP_DEFENSE_HINT = [
+        "45クレスト5枚：225%",
+        "PVP攻防クリーチャー：55%",
+        "45クレスト5枚+PVP攻防クリーチャーバッジ：293%",
+        "ワールドキュア：5%",
+        "非規格鎧：50%",
+        "滅亡指：3%",
+    ].join("\n");
+
     const ATTACK_FIELDS = [
         { key: "maxDamage", label: "最大表記ダメージ", type: "number" },
-        { key: "pvpAttack", label: "PVP攻撃力", type: "percent" },
+        { key: "pvpAttack", label: "PVP攻撃力", type: "percent", hint: PVP_ATTACK_HINT },
         { key: "humanDamage", label: "人間型ダメージ", type: "percent" },
-        { key: "defenseDown", label: "最終防御低下", type: "percent", max: 100 },
+        { key: "defenseDown", label: "最終防御低下", type: "percent", max: 100,
+            hint: "フロントライン：20%\n緩和の指輪：5%" },
         { key: "gloryFinal", label: "神の栄誉最終", type: "percent",
-            hint: "最終ダメージスキルは未検証です。試す場合は、この欄に足してください。" },
+            hint: "神の栄誉1つにつき10%\n最終ダメージスキルは未検証です。試す場合は、この欄に足してください。" },
         { key: "petSkill", label: "ミニペット合成スキル", type: "select",
             options: [["chowa", "陰陽調和"], ["yugo", "陰陽融合"], ["junou", "柔能制剛"], ["goju", "剛柔之道"], ["none", "合成スキルなし"]],
             hint: "陰陽調和：ミニペットスキルLv+2\n陰陽融合：ミニペットスキルLv+1\n柔能制剛：最終ダメージ+30%\n剛柔之道：最終ダメージ+50%\nミニペットスキルLvは、ヘヴィウェザーの効果に反映されます。" },
         { key: "heavyWeather", label: "ヘヴィウェザー", type: "check",
-            hint: "1体ごとに次の効果が付きます。\n運負け：クリティカルダメージ+70%（スキルLv+1ごとに+10%）\n運勝ち：ダブルクリティカルダメージ+14%（スキルLv+1ごとに+2%）" },
+            hint: "1体ごとに次の効果が付きます。\n運負け：クリティカルダメージ+70%（スキルLv+1ごとに+10%）\n運勝ち：ダブルクリティカルダメージ+14%（スキルLv+1ごとに+2%）\n物理強打：強打ダメージ+35%（スキルLv+1ごとに+5%）" },
         { key: "heavyWeatherCount", label: "ヘヴィウェザー適用数", type: "select", options: [[1, "1体"], [2, "2体"]],
             hint: "ヘヴィウェザーをオンにすると選べます。2体なら効果が2倍になります。" },
         { key: "rampage", label: "魔力の暴走", type: "check",
             hint: "実ダメージの表は発動したときの値、期待値は発動率を踏まえた値です。" },
-        { key: "bloodthirst", label: "血の渇き", type: "check" },
+        { key: "bloodthirst", label: "血の渇き", type: "check",
+            hint: "物理強打に150%を加算します。" },
         { key: "cruel", label: "クルーエル", type: "check",
             hint: "霊術師のクルーエルソウルを使うときにオンにします。" },
         { key: "critSkill", label: "クリダメスキル", type: "percent",
-            hint: "対象は、戦士のブラッディアームス、メイドのインサイト（ダブクリのみ）、アーチャーのハンターズアイ、マスケのヒットアンドムーブとフォーカシングアラウンドです。" },
+            hint: "ブラッディアームス（戦士）：50%\nハンターズアイ（アーチャー）：20%\nヒート・アンド・ムーブ（マスケ）：20%\nフォーカシングアラウンド（マスケ）：30%\nインサイト（メイド）：スキルレベル依存（ダブクリのみ）\nヒート・アンド・ムーブとフォーカシングアラウンドは加算されます（両方で50%）。" },
     ];
     const DEFENSE_FIELDS = [
         { key: "defense", label: "防御力", type: "number" },
-        { key: "pvpDefense", label: "PVP防御力", type: "percent" },
+        { key: "pvpDefense", label: "PVP防御力", type: "percent", hint: PVP_DEFENSE_HINT },
         { key: "humanResist", label: "人間型ダメージ抵抗", type: "percent" },
         { key: "yangDefense", label: "陽ペット対人間型防御", type: "percent" },
         { key: "damageReduction", label: "被ダメージ減少", type: "percent", max: 100 },
@@ -52,7 +71,7 @@
         { key: "elementWeak", label: "属性弱化", type: "percent",
             hint: "防御側の「属性補正を30%に固定」をオフにすると入力できます。" },
         { key: "humanMagic", label: "人間型魔法ダメージ", type: "percent" },
-        { key: "pvpAttack", label: "PVP攻撃力", type: "percent" },
+        { key: "pvpAttack", label: "PVP攻撃力", type: "percent", hint: PVP_ATTACK_HINT },
         { key: "finalMagic", label: "最終魔法ダメージ", type: "percent" },
         { key: "valor", label: "勇猛", type: "check",
             hint: "条件を満たしたときだけオンにします。ダメージが1.3倍になります。" },
@@ -66,7 +85,7 @@
             hint: "「属性補正を30%に固定」をオフにすると入力できます。" },
         { key: "raceResist", label: "種族抵抗", type: "percent",
             hint: "足の製錬や、頭の人間型魔法ダメージ軽減などを含めます。" },
-        { key: "pvpDefense", label: "PVP防御力", type: "percent" },
+        { key: "pvpDefense", label: "PVP防御力", type: "percent", hint: PVP_DEFENSE_HINT },
         { key: "damageReduction", label: "被ダメージ減少", type: "percent", max: 100 },
         { key: "turningPoint", label: "転換点", type: "check" },
         { key: "shieldRing", label: "シールド指 Lv30", type: "check",
@@ -84,7 +103,7 @@
     const BUILDS = [
         { id: "other", label: "致命減その他", result: "other", unused: ["bloodthirst"] },
         { id: "pure5", label: "致命減純粋5段", result: "pure5", unused: ["bloodthirst"] },
-        { id: "smash", label: "致命減物理強打", result: "smash", unused: ["heavyWeather", "heavyWeatherCount", "cruel", "critSkill"] },
+        { id: "smash", label: "致命減物理強打", result: "smash", unused: ["cruel", "critSkill"] },
         { id: "ogre", label: "オーガ", result: "ogre", unused: ["bloodthirst"] },
     ];
 

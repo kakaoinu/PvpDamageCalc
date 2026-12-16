@@ -26,10 +26,11 @@
         junou: { final: 0.3, level: 0 },   // 柔能制剛
         goju: { final: 0.5, level: 0 },    // 剛柔之道
     };
-    // ヘヴィウェザー（1体ごとのクリダメ加算）。perLevel: ミニペットスキルLv+1ごとの上昇
+    // ヘヴィウェザー（1体ごとの加算）。perLevel: ミニペットスキルLv+1ごとの上昇
     const HEAVY_WEATHER = {
         crit: { base: 0.7, perLevel: 0.1 },         // クリティカル（運負け）
         doubleCrit: { base: 0.14, perLevel: 0.02 }, // ダブルクリティカル（運勝ち）
+        smash: { base: 0.35, perLevel: 0.05 },      // 物理強打
     };
 
     // ここから魔法
@@ -50,13 +51,20 @@
         return attack / (1 + guard / attack) * (1 - def.damageReduction);
     }
 
+    function heavyWeatherBonus(att, kind) {
+        if (!att.heavyWeather) return 0;
+        const { base, perLevel } = HEAVY_WEATHER[kind];
+        return att.heavyWeatherCount * (base + perLevel * PET_SKILLS[att.petSkill].level);
+    }
+
     // kind: "crit" = クリティカル（運負け） / "doubleCrit" = ダブルクリティカル（運勝ち）
     function critBonus(att, kind) {
-        const weather = HEAVY_WEATHER[kind];
-        const heavyWeather = att.heavyWeather
-            ? att.heavyWeatherCount * (weather.base + weather.perLevel * PET_SKILLS[att.petSkill].level)
-            : 0;
-        return 1 + (att.cruel ? CRUEL_BONUS : 0) + att.critSkill + heavyWeather;
+        return 1 + (att.cruel ? CRUEL_BONUS : 0) + att.critSkill + heavyWeatherBonus(att, kind);
+    }
+
+    // 物理強打の倍率部分。final: 1 + 最終ダメージの加算
+    function smashFactor(att, final) {
+        return 3 * (final + (att.bloodthirst ? BLOODTHIRST_BONUS : 0)) * (1 + heavyWeatherBonus(att, "smash"));
     }
 
     // 1ヒットの実ダメージ（魔力の暴走・シールド指は発動時の値）
@@ -73,7 +81,7 @@
             pureCrit: r * 2 * (final + PURE_BONUS) * crit * heavy,
             doubleCrit: r * 4 * final * doubleCrit * heavy,
             pureDoubleCrit: r * 4 * (final + PURE_BONUS) * doubleCrit * heavy,
-            smash: r * 3 * (final + (att.bloodthirst ? BLOODTHIRST_BONUS : 0)) * heavy,
+            smash: r * smashFactor(att, final) * heavy,
         };
     }
 
@@ -89,7 +97,7 @@
             other: r * mult * final * crit * heavy,
             pure5: r * mult * (final + PURE5_EXPECTED) * crit * heavy,
             pure1: r * mult * (final + PURE1_EXPECTED) * crit * heavy,
-            smash: r * 3 * (final + (att.bloodthirst ? BLOODTHIRST_BONUS : 0)) * heavy,
+            smash: r * smashFactor(att, final) * heavy,
             ogre: r * final * (OGRE_NORMAL_RATE + OGRE_CRIT_RATE * mult * crit)
                 * common * (def.battleWeight ? BATTLE_WEIGHT_OGRE : 1),
         };
