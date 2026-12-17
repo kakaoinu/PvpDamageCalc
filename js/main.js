@@ -9,40 +9,56 @@
     // slot: 同じslotのものは1つだけ選べる / job: 職業が違うもの同士は同時に選べない / count: 選べる個数の上限
     // crest: 種類を混ぜて、合わせて CREST_MAX 枚まで選べる
     const CREST_MAX = 5;
+    // ウポ補助：レベルごとのPVP攻撃力・PVP防御力（%）
+    const UPO_LEVELS = Object.fromEntries(
+        [15, 15, 16, 17, 18, 21, 23, 25, 27, 29, 33, 35, 38, 41, 45, 50].map((rate, i) => [15 + i, rate]));
+    // section: ボタンと説明を分ける小見出し
+    const inSection = (section, presets) => presets.map((p) => ({ ...p, section }));
+    // levels: レベルを選ぶもの。picks には個数の代わりにレベルを入れる
     const PRESETS = {
         pvpAttack: [
-            { id: "c45", label: "45クレスト", value: 45, count: CREST_MAX, crest: true },
-            { id: "c35", label: "35クレスト", value: 35, count: CREST_MAX, crest: true },
-            { id: "creatureAtk", label: "PVP攻撃クリーチャー", value: 40 },
-            { id: "creatureDef", label: "PVP防御クリーチャー", value: 15 },
-            { id: "pvpBadge", label: "バッジ", value: 8 },
-            { id: "mb", label: "MB", value: 5 },
-            { id: "weapon36", label: "灼熱変換武器", value: 36, slot: "weapon" },
-            { id: "weapon46", label: "灼熱変換武器", value: 46, slot: "weapon" },
-            { id: "irregular35", label: "灼熱変換非規格武器", value: 35, slot: "weapon" },
-            { id: "irregular40", label: "灼熱変換非規格武器", value: 40, slot: "weapon" },
-            { id: "irregular45", label: "灼熱変換非規格武器", value: 45, slot: "weapon" },
-            { id: "scorchArmor7", label: "灼熱変換鎧", value: 7, slot: "armor" },
-            { id: "scorchArmor9", label: "灼熱変換鎧", value: 9, slot: "armor" },
-            { id: "cure", label: "ワールドキュア", value: 5, count: 2 },
-            { id: "ring", label: "滅亡指", value: 6, count: 2 },
-            { id: "denrin", label: "電燐", value: 5 },
+            ...inSection("アイテム", [
+                { id: "c45", label: "45クレスト", value: 45, count: CREST_MAX, crest: true },
+                { id: "c35", label: "35クレスト", value: 35, count: CREST_MAX, crest: true },
+                { id: "creatureAtk", label: "PVP攻撃クリーチャー", value: 40 },
+                { id: "creatureDef", label: "PVP防御クリーチャー", value: 15 },
+                { id: "pvpBadge", label: "バッジ", value: 8 },
+                { id: "mb", label: "MB", value: 5 },
+            ]),
+            ...inSection("装備", [
+                { id: "upo", label: "ウポ補助", levels: UPO_LEVELS },
+                { id: "weapon36", label: "灼熱変換武器", value: 36, slot: "weapon" },
+                { id: "weapon46", label: "灼熱変換武器", value: 46, slot: "weapon" },
+                { id: "irregular35", label: "灼熱変換非規格武器", value: 35, slot: "weapon" },
+                { id: "irregular40", label: "灼熱変換非規格武器", value: 40, slot: "weapon" },
+                { id: "irregular45", label: "灼熱変換非規格武器", value: 45, slot: "weapon" },
+                { id: "scorchArmor7", label: "灼熱変換鎧", value: 7, slot: "armor" },
+                { id: "scorchArmor9", label: "灼熱変換鎧", value: 9, slot: "armor" },
+                { id: "cure", label: "ワールドキュア", value: 5, count: 2 },
+                { id: "ring", label: "滅亡指", value: 6, count: 2 },
+                { id: "denrin", label: "電燐", value: 5 },
+            ]),
         ],
         // クリーチャーの攻撃と防御は、PVP攻撃力とは値が逆になる
         pvpDefense: [
-            { id: "c45", label: "45クレスト", value: 45, count: CREST_MAX, crest: true },
-            { id: "c35", label: "35クレスト", value: 35, count: CREST_MAX, crest: true },
-            { id: "creatureAtk", label: "PVP攻撃クリーチャー", value: 15 },
-            { id: "creatureDef", label: "PVP防御クリーチャー", value: 40 },
-            { id: "pvpBadge", label: "バッジ", value: 8 },
-            { id: "mb", label: "MB", value: 5 },
-            { id: "scorchArmor7", label: "灼熱変換鎧", value: 7, slot: "armor" },
-            { id: "scorchArmor9", label: "灼熱変換鎧", value: 9, slot: "armor" },
-            { id: "armor35", label: "非規格鎧", value: 35, slot: "armor" },
-            { id: "armor42", label: "非規格鎧", value: 42, slot: "armor" },
-            { id: "armor", label: "非規格鎧", value: 50, slot: "armor" },
-            { id: "cure", label: "ワールドキュア", value: 5, count: 2 },
-            { id: "ring", label: "滅亡指", value: 3, count: 2 },
+            ...inSection("アイテム", [
+                { id: "c45", label: "45クレスト", value: 45, count: CREST_MAX, crest: true },
+                { id: "c35", label: "35クレスト", value: 35, count: CREST_MAX, crest: true },
+                { id: "creatureAtk", label: "PVP攻撃クリーチャー", value: 15 },
+                { id: "creatureDef", label: "PVP防御クリーチャー", value: 40 },
+                { id: "pvpBadge", label: "バッジ", value: 8 },
+                { id: "mb", label: "MB", value: 5 },
+            ]),
+            ...inSection("装備", [
+                { id: "upo", label: "ウポ補助", levels: UPO_LEVELS },
+                { id: "scorchArmor7", label: "灼熱変換鎧", value: 7, slot: "armor" },
+                { id: "scorchArmor9", label: "灼熱変換鎧", value: 9, slot: "armor" },
+                { id: "armor35", label: "非規格鎧", value: 35, slot: "armor" },
+                { id: "armor42", label: "非規格鎧", value: 42, slot: "armor" },
+                { id: "armor", label: "非規格鎧", value: 50, slot: "armor" },
+                { id: "cure", label: "ワールドキュア", value: 5, count: 2 },
+                { id: "ring", label: "滅亡指", value: 3, count: 2 },
+            ]),
         ],
         defenseDown: [
             { id: "frontline", label: "フロントライン", value: 20 },
@@ -50,12 +66,16 @@
             { id: "scorpion", label: "蠍王の指輪", value: 3 },
         ],
         gloryFinal: [
-            { id: "glory", label: "神の栄誉", value: 10, count: 2 },
-            { id: "hiden", label: "秘伝体現", job: "闘士", value: 50 },
-            { id: "geist", label: "ワイルドガイスト", job: "闘士", value: 10 },
-            { id: "chip", label: "チップフォーユー", job: "マスケ", value: 30 },
-            { id: "omen", label: "兆候", value: 13 },
-            { id: "fate", label: "宿命", value: 13 },
+            ...inSection("スキル", [
+                { id: "hiden", label: "秘伝体現", job: "闘士", value: 50 },
+                { id: "geist", label: "ワイルドガイスト", job: "闘士", value: 10 },
+                { id: "chip", label: "チップフォーユー", job: "マスケ", value: 30 },
+            ]),
+            ...inSection("装備", [
+                { id: "glory", label: "神の栄誉", value: 10, count: 2 },
+                { id: "omen", label: "兆候", value: 13 },
+                { id: "fate", label: "宿命", value: 13 },
+            ]),
         ],
         critSkill: [
             { id: "bloody", label: "ブラッディアームス", job: "戦士", value: 50 },
@@ -69,9 +89,14 @@
         ],
     };
     const presetName = (p) => p.label + (p.job ? `（${p.job}）` : "");
-    const presetHint = (key) => PRESETS[key].map((p) => {
+    const presetText = (p) => {
+        if (p.levels) return `${p.label}：レベルに応じて${Math.min(...Object.values(p.levels))}～${Math.max(...Object.values(p.levels))}%`;
         if (p.crest) return `${p.label}：1枚につき${p.value}%（35と45を合わせて${CREST_MAX}枚まで）`;
         return `${presetName(p)}：${p.count ? `1つにつき${p.value}%（${p.count}つまで）` : `${p.value}%`}`;
+    };
+    const presetHint = (key) => PRESETS[key].map((p, i, all) => {
+        const heading = p.section && p.section !== (all[i - 1] || {}).section ? `【${p.section}】\n` : "";
+        return heading + presetText(p);
     }).join("\n");
 
     // type: number = そのままの数値 / percent = %で入力し小数で保持 / check = チェックボックス
@@ -240,7 +265,8 @@
 
     const roundRate = (v) => Math.round(v * 1e6) / 1e6;
     function pickedRate(key, picks) {
-        return PRESETS[key].reduce((sum, p) => sum + (picks[p.id] || 0) * p.value, 0) / 100;
+        const rate = (p, n) => (p.levels ? p.levels[n] || 0 : n * p.value);
+        return PRESETS[key].reduce((sum, p) => sum + rate(p, picks[p.id] || 0), 0) / 100;
     }
 
     // 以前のボタンを今のボタンに読み替える
@@ -265,7 +291,8 @@
             const valid = {};
             for (const p of PRESETS[key]) {
                 const n = source[p.id];
-                if (Number.isInteger(n) && n > 0) valid[p.id] = Math.min(n, p.count || 1);
+                if (p.levels) { if (p.levels[n]) valid[p.id] = n; }
+                else if (Number.isInteger(n) && n > 0) valid[p.id] = Math.min(n, p.count || 1);
             }
             // 以前の初期値は、バッジ8%+MB5%の13%を直接入力か「バッジ 13」として持っている
             if (valid.c45 === CREST_MAX && valid.creatureAtk && valid.creatureDef && !valid.mb) {
@@ -377,25 +404,39 @@
         const box = el("div", { id: `${group}-${field.key}-presets`, className: "preset-box" });
         box.setAttribute("role", "group");
         box.setAttribute("aria-label", `${column.label} ${field.label}のボタン`);
+        let target = box; // ボタンを入れる場所。小見出しがあれば、その中
+        let section;
         for (const p of PRESETS[field.key]) {
+            if (p.section !== section) {
+                section = p.section;
+                target = el("div", { className: "preset-section" }, [el("span", { className: "preset-heading", textContent: section })]);
+                target.setAttribute("role", "group");
+                target.setAttribute("aria-label", section);
+                box.append(target);
+            }
             const text = `${p.label} ${p.value}`;
-            if (p.count) {
+            if (p.count || p.levels) {
+                const unit = p.levels ? "レベル" : p.crest ? "枚" : "つ";
+                // 選べる値。レベルは「なし」の次が最低レベルになる
+                const choices = [0, ...(p.levels ? Object.keys(p.levels).map(Number) : [])];
+                const next = (n, diff) => (p.levels
+                    ? choices[Math.min(choices.length - 1, Math.max(0, choices.indexOf(n) + diff))]
+                    : Math.min(p.count, Math.max(0, n + diff)));
                 const step = (sign, diff) => {
                     const button = el("button", { type: "button", className: "chip", textContent: sign });
-                    button.setAttribute("aria-label", `${p.label}を1${p.crest ? "枚" : "つ"}${diff > 0 ? "増やす" : "減らす"}`);
-                    button.addEventListener("click", () => setPick(field, group, p, Math.min(p.count, Math.max(0, count(p.id) + diff))));
+                    button.setAttribute("aria-label", `${p.label}を1${unit}${diff > 0 ? "増やす" : "減らす"}`);
+                    button.addEventListener("click", () => setPick(field, group, p, next(count(p.id), diff)));
                     return button;
                 };
                 const label = el("span", { className: "chip-count" });
                 label.dataset.pick = p.id;
-                label.dataset.text = text;
-                box.append(el("span", { className: "counter" }, [step("−", -1), label, step("＋", 1)]));
+                target.append(el("span", { className: "counter" }, [step("−", -1), label, step("＋", 1)]));
             } else {
                 const button = el("button", { type: "button", className: "chip", textContent: text });
                 button.title = presetName(p);
                 button.dataset.pick = p.id;
                 button.addEventListener("click", () => setPick(field, group, p, count(p.id) ? 0 : 1));
-                box.append(button);
+                target.append(button);
             }
         }
         const clear = el("button", { type: "button", className: "chip clear", textContent: "0にする" });
@@ -439,8 +480,11 @@
         const picks = state[group].picks[field.key] || {};
         for (const node of box.querySelectorAll("[data-pick]")) {
             const n = picks[node.dataset.pick] || 0;
-            if (node.dataset.text) {
-                node.textContent = `${node.dataset.text} ×${n}`;
+            const p = PRESETS[field.key].find((preset) => preset.id === node.dataset.pick);
+            if (p.count || p.levels) {
+                node.textContent = p.levels
+                    ? `${p.label} ${n ? `Lv${n} ${p.levels[n]}` : "なし"}`
+                    : `${p.label} ${p.value} ×${n}`;
                 node.classList.toggle("on", n > 0);
             } else {
                 node.setAttribute("aria-pressed", String(n > 0));
