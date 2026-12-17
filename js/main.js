@@ -264,6 +264,20 @@
         };
     }
 
+    // 数値は0、スイッチとボタンはオフにする。型の選択と、魔法の「属性補正を30%に固定」は計算方法の設定なので残す
+    function clearState() {
+        for (const [group, values] of Object.entries(state)) {
+            if (group === "tab") continue;
+            for (const [key, value] of Object.entries(values)) {
+                if (key === "picks") values.picks = {};
+                else if (key === "petSkill") values.petSkill = "none";
+                else if (key === "heavyWeatherCount") values.heavyWeatherCount = 1;
+                else if (typeof value === "number") values[key] = 0;
+                else if (typeof value === "boolean" && key !== "elementFloor") values[key] = false;
+            }
+        }
+    }
+
     const roundRate = (v) => Math.round(v * 1e6) / 1e6;
     function pickedRate(key, picks) {
         const rate = (p, n) => (p.levels ? p.levels[n] || 0 : n * p.value);
@@ -824,8 +838,8 @@
 
     for (const name of TABS) document.getElementById(`tab-${name}`).addEventListener("click", () => showTab(name));
     document.getElementById("reset").addEventListener("click", () => {
-        if (!confirm("すべてのタブの入力を初期値に戻しますか？")) return;
-        state = Object.assign(defaults(), { tab: state.tab });
+        if (!confirm("すべてのタブの入力を0にしますか？（ボタンとスイッチもすべてオフになります）")) return;
+        clearState();
         renderAll();
     });
 
