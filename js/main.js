@@ -45,9 +45,10 @@
         defenseDown: [
             { id: "frontline", label: "フロントライン", value: 20 },
             { id: "ring", label: "緩和の指輪", value: 5 },
+            { id: "scorpion", label: "蠍王の指輪", value: 3 },
         ],
         gloryFinal: [
-            { id: "glory", label: "神の栄誉", value: 10, count: Infinity },
+            { id: "glory", label: "神の栄誉", value: 10, count: 2 },
             { id: "hiden", label: "秘伝体現", job: "闘士", value: 50 },
             { id: "geist", label: "ワイルドガイスト", job: "闘士", value: 10 },
             { id: "chip", label: "チップフォーユー", value: 30 },
