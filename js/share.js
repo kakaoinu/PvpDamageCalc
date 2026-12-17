@@ -22,6 +22,8 @@
             const value = select.disabled ? "—" : select.selectedOptions[0].textContent;
             return text(cell.querySelector(".mark")) + (cell.querySelector(".mark") ? " " : "") + value;
         }
+        const level = cell.querySelector(".level-value");
+        if (level) return text(level);
         const input = cell.querySelector("input");
         if (!input) return text(cell);
         if (input.type === "checkbox") return input.checked ? "ON" : "OFF";

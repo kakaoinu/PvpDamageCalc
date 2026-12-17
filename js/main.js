@@ -12,6 +12,7 @@
     // ウポ補助：レベルごとのPVP攻撃力・PVP防御力（%）
     const UPO_LEVELS = Object.fromEntries(
         [15, 15, 16, 17, 18, 21, 23, 25, 27, 29, 33, 35, 38, 41, 45, 50].map((rate, i) => [15 + i, rate]));
+    // only: 同じonlyのものは、項目をまたいでキャラごとに1つだけ選べる
     // finger: 指。同じ指を2つ装備できるのは、項目をまたいでキャラごとに1種類まで
     // section: ボタンと説明を分ける小見出し
     const inSection = (section, presets) => presets.map((p) => ({ ...p, section }));
@@ -37,7 +38,7 @@
                 { id: "scorchArmor9", label: "灼熱変換鎧", value: 9, slot: "armor" },
                 { id: "cure", label: "ワールドキュア", value: 5, count: 2, finger: true },
                 { id: "ring", label: "滅亡指", value: 6, count: 2, finger: true },
-                { id: "denrin", label: "電燐", value: 5 },
+                { id: "denrin", label: "電燐", value: 5, only: "denrin", note: "蠍王の指輪とは同時に装備できません" },
             ]),
         ],
         // クリーチャーの攻撃と防御は、PVP攻撃力とは値が逆になる
@@ -59,12 +60,13 @@
                 { id: "armor", label: "非規格鎧", value: 50, slot: "armor" },
                 { id: "cure", label: "ワールドキュア", value: 5, count: 2, finger: true },
                 { id: "ring", label: "滅亡指", value: 3, count: 2, finger: true },
+                { id: "enma", label: "炎魔", value: 5 },
             ]),
         ],
         defenseDown: [
             { id: "frontline", label: "フロントライン", value: 20 },
             { id: "ring", label: "緩和の指輪", value: 5, count: 2, finger: true },
-            { id: "scorpion", label: "蠍王の指輪", value: 3 },
+            { id: "scorpion", label: "蠍王の指輪", value: 3, only: "denrin", note: "電燐とは同時に装備できません" },
         ],
         gloryFinal: [
             ...inSection("スキル", [
@@ -93,7 +95,7 @@
     const presetText = (p) => {
         if (p.levels) return `${p.label}：レベルに応じて${Math.min(...Object.values(p.levels))}～${Math.max(...Object.values(p.levels))}%`;
         if (p.crest) return `${p.label}：1枚につき${p.value}%（35と45を合わせて${CREST_MAX}枚まで）`;
-        return `${presetName(p)}：${p.count ? `1つにつき${p.value}%（${p.count}つまで）` : `${p.value}%`}`;
+        return `${presetName(p)}：${p.count ? `1つにつき${p.value}%（${p.count}つまで）` : `${p.value}%`}${p.note ? `（${p.note}）` : ""}`;
     };
     const presetHint = (key) => PRESETS[key].map((p, i, all) => {
         const heading = p.section && p.section !== (all[i - 1] || {}).section ? `【${p.section}】\n` : "";
@@ -101,6 +103,7 @@
     }).join("\n") + (PRESETS[key].some((p) => p.finger) ? "\n※同じ指を2つ装備できるのは、全体で1種類までです。" : "");
 
     // type: number = そのままの数値 / percent = %で入力し小数で保持 / check = チェックボックス
+    //       level = レベルを−/＋で選び、perLevel(%)を掛けた小数で保持
     //       select = options の [値, 表示名] から選ぶ
     // hint: 項目名にカーソルを合わせたときに出す説明
     const ATTACK_FIELDS = [
@@ -129,11 +132,13 @@
         { key: "doubleCritSkill", label: "ダブクリダメスキル", type: "percent",
             hint: presetHint("doubleCritSkill") + "\nインサイト（メイド）：スキルレベル依存\n運勝ち（ダブルクリティカル）だけに加算されます。\nラッキーストライクはスキルLv90以上（発動率100%）の値です。発動率が低いときは、発動したときの値になります。" },
     ];
+    const YANG_LEVEL = { maxLevel: 9, perLevel: 10 };
     const DEFENSE_FIELDS = [
         { key: "defense", label: "防御力", type: "number" },
         { key: "pvpDefense", label: "PVP防御力", type: "percent", hint: presetHint("pvpDefense") },
         { key: "humanResist", label: "人間型ダメージ抵抗", type: "percent" },
-        { key: "yangDefense", label: "陽ペット対人間型防御", type: "percent" },
+        { key: "yangDefense", label: "陽ペット対人間型防御", type: "level", ...YANG_LEVEL,
+            hint: `Lv1につき${YANG_LEVEL.perLevel}%です（Lv${YANG_LEVEL.maxLevel}まで）。` },
         { key: "damageReduction", label: "被ダメージ減少", type: "percent", max: 100 },
         { key: "turningPoint", label: "転換点", type: "check" },
         { key: "shieldRing", label: "シールド指", type: "check",
@@ -219,25 +224,24 @@
     ];
 
     const BADGES = { pvpBadge: 1, mb: 1 };
-    const BASE_PVP = { c45: CREST_MAX, creatureAtk: 1, creatureDef: 1, ...BADGES };
 
     // picks: 項目ごとの、オンになっているボタンと個数。項目の値 = 直接入力の分 + ボタンの合計
     function attacker(values) {
         return Object.assign({
-            maxDamage: 400000, pvpAttack: 2.93, humanDamage: 3, defenseDown: 0.25,
+            maxDamage: 400000, pvpAttack: 0, humanDamage: 3, defenseDown: 0.25,
             gloryFinal: 0, petSkill: "none", heavyWeather: false, heavyWeatherCount: 1, rampage: false, bloodthirst: false, cruel: false, critSkill: 0, doubleCritSkill: 0,
-            picks: { pvpAttack: { ...BASE_PVP }, defenseDown: { frontline: 1, ring: 1 } },
+            picks: { defenseDown: { frontline: 1, ring: 1 } },
         }, values);
     }
     function defender(values) {
         return Object.assign({
-            defense: 1000000, pvpDefense: 2.93, humanResist: 1.2, yangDefense: 0.8,
+            defense: 1000000, pvpDefense: 0, humanResist: 1.2, yangDefense: 0.8,
             damageReduction: 0, turningPoint: true, shieldRing: true, battleWeight: true,
-            picks: { pvpDefense: { ...BASE_PVP } },
+            picks: {},
         }, values);
     }
     function defaults() {
-        const ringOnly = { pvpAttack: { ...BASE_PVP }, defenseDown: { ring: 1 } };
+        const ringOnly = { defenseDown: { ring: 1 } };
         return {
             tab: "detail",
             detailAtt: attacker({ defenseDown: 0.05, petSkill: "goju", bloodthirst: true, picks: { ...ringOnly } }),
@@ -246,20 +250,20 @@
             slot2: attacker({ build: "pure5", maxDamage: 250000 }),
             slot3: attacker({ build: "smash", defenseDown: 0.05, bloodthirst: true, picks: { ...ringOnly } }),
             slot4: attacker({
-                build: "ogre", pvpAttack: 3.39, defenseDown: 0.3,
-                picks: { pvpAttack: { ...BASE_PVP, weapon46: 1 }, defenseDown: { frontline: 1, ring: 2 } },
+                build: "ogre", defenseDown: 0.3,
+                picks: { defenseDown: { frontline: 1, ring: 2 } },
             }),
-            defA: defender({ pvpDefense: 2, yangDefense: 0, battleWeight: false, picks: { pvpDefense: { ...BADGES } } }),
+            defA: defender({ yangDefense: 0, battleWeight: false }),
             defB: defender(),
-            // 表記とPVP防御力は出典記事の計算例（クレセント）の値
+            // 表記は出典記事の計算例（クレセント）の値
             magicAtt: {
                 skillMin1: 3562992, skillMax1: 5859726, skillMin2: 0, skillMax2: 0,
-                elementWeak: 0, humanMagic: 0.8, pvpAttack: 3.39, finalMagic: 0.26, valor: true, rampage: true,
-                picks: { pvpAttack: { ...BASE_PVP, weapon46: 1 } },
+                elementWeak: 0, humanMagic: 0.8, pvpAttack: 0, finalMagic: 0.26, valor: true, rampage: true,
+                picks: {},
             },
             magicDef: {
-                elementFloor: true, elementResist: 0, raceResist: 0, pvpDefense: 1.8,
-                damageReduction: 0, turningPoint: true, shieldRing: true, picks: { pvpDefense: { ...BADGES } },
+                elementFloor: true, elementResist: 0, raceResist: 0, pvpDefense: 0,
+                damageReduction: 0, turningPoint: true, shieldRing: true, picks: {},
             },
         };
     }
@@ -278,10 +282,23 @@
         }
     }
 
+    function toLevel({ maxLevel, perLevel }, rate) {
+        return Math.min(maxLevel, Math.max(0, Math.round(rate * 100 / perLevel)));
+    }
+    function levelRate({ perLevel }, level) {
+        return level * perLevel / 100;
+    }
+
     const roundRate = (v) => Math.round(v * 1e6) / 1e6;
     function pickedRate(key, picks) {
         const rate = (p, n) => (p.levels ? p.levels[n] || 0 : n * p.value);
         return PRESETS[key].reduce((sum, p) => sum + rate(p, picks[p.id] || 0), 0) / 100;
+    }
+
+    // 選んでいるもののうち、onlyが同じものの一覧
+    function pickedOnly(picks, only) {
+        return Object.keys(picks).flatMap((key) => PRESETS[key]
+            .filter((p) => p.only === only && picks[key][p.id]).map((preset) => ({ key, preset })));
     }
 
     // 2つ装備している指の一覧
@@ -324,6 +341,7 @@
         }
         // 指の制限がなかった頃の保存値：2つ目の種類からは1つに減らし、差は直接入力として残す
         for (const { key, preset } of doubledFingers(picks).slice(1)) picks[key][preset.id] = 1;
+        for (const { key, preset } of pickedOnly(picks, "denrin").slice(1)) delete picks[key][preset.id];
         return picks;
     }
 
@@ -347,6 +365,8 @@
                     values[key] = v;
                 }
             }
+            // 以前は%を直接入力していたので、いちばん近いレベルに直す
+            if ("yangDefense" in values) values.yangDefense = levelRate(YANG_LEVEL, toLevel(YANG_LEVEL, values.yangDefense));
             values.picks = loadPicks(source, values, base[group]);
             base[group] = values;
         }
@@ -476,6 +496,12 @@
 
     // ボタンを押したとき：直接入力の分は残し、ボタンの合計だけを入れ替える
     function setPick(field, group, preset, count) {
+        if (preset.only && count > 0) {
+            for (const other of pickedOnly(state[group].picks, preset.only)) {
+                if (other.preset === preset) continue;
+                setPick(ALL_FIELDS.find((f) => f.key === other.key), group, other.preset, 0);
+            }
+        }
         if (preset.finger && count === 2) {
             // ほかに2つ装備している指があれば1つに減らす（別の項目にあることもある）
             for (const other of doubledFingers(state[group].picks)) {
@@ -570,6 +596,7 @@
             return el("span", { className: "unused", textContent: "—", title: "この型の計算には影響しません" });
         }
         const values = state[column.group];
+        if (field.type === "level") return createLevel(field, column);
         const input = el(field.type === "select" ? "select" : "input", { id: `${column.group}-${field.key}` });
         input.setAttribute("aria-label", `${column.label} ${field.label}`);
 
@@ -617,6 +644,30 @@
         });
         input.addEventListener("change", show);
         return el("span", { className: "number" }, [input, el("span", { className: "unit", textContent: field.type === "percent" ? "%" : "" })]);
+    }
+
+    function createLevel(field, column) {
+        const values = state[column.group];
+        const label = el("span", { id: `${column.group}-${field.key}`, className: "chip-count level-value" });
+        label.setAttribute("role", "status");
+        const sync = () => {
+            const level = toLevel(field, values[field.key]);
+            label.textContent = `Lv${level} ${level * field.perLevel}%`;
+            label.classList.toggle("on", level > 0);
+        };
+        const step = (sign, diff) => {
+            const button = el("button", { type: "button", className: "chip", textContent: sign });
+            button.setAttribute("aria-label", `${column.label} ${field.label}を1レベル${diff > 0 ? "上げる" : "下げる"}`);
+            button.addEventListener("click", () => {
+                const level = toLevel(field, values[field.key]) + diff;
+                values[field.key] = levelRate(field, Math.min(field.maxLevel, Math.max(0, level)));
+                sync();
+                update();
+            });
+            return button;
+        };
+        sync();
+        return el("span", { className: "counter" }, [step("−", -1), label, step("＋", 1)]);
     }
 
     function formatMan(n) {
