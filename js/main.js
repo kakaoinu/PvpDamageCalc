@@ -2,6 +2,7 @@
     "use strict";
 
     const STORAGE_KEY = "pvpDamageCalc.v1";
+    const LIBRARY_KEY = "pvpDamageCalc.library.v1";
     const TABS = ["detail", "compare", "magic"];
     const DEFENSE_STEPS = Array.from({ length: 10 }, (_, i) => (i + 1) * 500000);
 
@@ -345,11 +346,13 @@
         return picks;
     }
 
+    function readStorage(key) {
+        try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; }
+    }
+
     // 保存値のうち、型が正しいものだけを初期値に上書きする
-    function load() {
+    function restore(saved) {
         const base = defaults();
-        let saved;
-        try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch (e) { return base; }
         if (!saved || typeof saved !== "object") return base;
         if (TABS.includes(saved.tab)) base.tab = saved.tab;
         for (const group of Object.keys(base)) {
@@ -376,7 +379,7 @@
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* 保存できなくても計算は続ける */ }
     }
 
-    let state = load();
+    let state = restore(readStorage(STORAGE_KEY));
 
     function el(tag, props, children) {
         const node = Object.assign(document.createElement(tag), props || {});
@@ -889,9 +892,83 @@
 
     for (const name of TABS) document.getElementById(`tab-${name}`).addEventListener("click", () => showTab(name));
     document.getElementById("reset").addEventListener("click", () => {
-        if (!confirm("すべてのタブの入力を初期化しますか？（数値は0になり、ボタンとスイッチもすべてオフになります）")) return;
+        if (!confirm("すべてのタブの入力を初期化しますか？（数値は0になり、ボタンとスイッチもすべてオフになります。保存済みのプリセットは消えません）")) return;
         clearState();
         renderAll();
+    });
+
+    // プリセット：全タブの入力に名前を付けて保存する。[{ name, state }] を保存した順に持つ
+    const library = document.getElementById("library");
+    const libraryName = document.getElementById("library-name");
+    const showMessage = (message) => { document.getElementById("library-message").textContent = message; };
+
+    function readLibrary() {
+        const saved = readStorage(LIBRARY_KEY);
+        return Array.isArray(saved) ? saved.filter((p) => p && typeof p.name === "string" && p.state) : [];
+    }
+    function writeLibrary(presets, message) {
+        try {
+            localStorage.setItem(LIBRARY_KEY, JSON.stringify(presets));
+            showMessage(message);
+        } catch (e) {
+            showMessage("保存できませんでした。ブラウザの設定で保存が止められているか、容量が足りません。");
+            return false;
+        }
+        renderLibrary();
+        return true;
+    }
+
+    // 開いているタブの違いは、入力の違いとして数えない
+    const sameInputs = (a, b) => JSON.stringify({ ...a, tab: "" }) === JSON.stringify({ ...b, tab: "" });
+
+    function saveToLibrary(name) {
+        const presets = readLibrary();
+        const entry = { name, state };
+        const index = presets.findIndex((p) => p.name === name);
+        if (index < 0) presets.push(entry);
+        else if (confirm(`「${name}」は既にあります。今の入力で上書きしますか？`)) presets[index] = entry;
+        else return;
+        if (writeLibrary(presets, `「${name}」を保存しました。`)) libraryName.value = "";
+    }
+    function loadFromLibrary(preset) {
+        const saved = readLibrary().some((p) => sameInputs(restore(p.state), state));
+        if (!saved && !confirm(`今の入力はプリセットに保存されていません。「${preset.name}」を読み込むと消えます。読み込みますか？`)) return;
+        state = restore(preset.state);
+        renderAll();
+        library.close();
+    }
+    function deleteFromLibrary({ name }) {
+        if (!confirm(`「${name}」を削除しますか？`)) return;
+        writeLibrary(readLibrary().filter((p) => p.name !== name), `「${name}」を削除しました。`);
+    }
+
+    function renderLibrary() {
+        const action = (label, preset, run) => {
+            const button = el("button", { type: "button", textContent: label });
+            button.setAttribute("aria-label", `「${preset.name}」を${label}`);
+            button.addEventListener("click", () => run(preset));
+            return button;
+        };
+        const items = readLibrary().map((preset) => el("li", {}, [
+            el("span", { className: "name", textContent: preset.name }),
+            action("読み込む", preset, loadFromLibrary),
+            action("削除", preset, deleteFromLibrary),
+        ]));
+        document.getElementById("library-list").replaceChildren(
+            ...(items.length ? items : [el("li", { className: "empty", textContent: "保存したプリセットはまだありません。" })]));
+    }
+
+    document.getElementById("open-library").addEventListener("click", () => {
+        showMessage("");
+        renderLibrary();
+        library.showModal();
+    });
+    document.getElementById("library-close").addEventListener("click", () => library.close());
+    document.getElementById("library-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const name = libraryName.value.trim();
+        if (name) saveToLibrary(name);
+        else showMessage("名前を入力してください。");
     });
 
     renderAll();

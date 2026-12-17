@@ -270,11 +270,14 @@
         y = painter.drawRow(inputs, compare ? [3, 2] : [1, 1], y);
         if (compare) y = painter.drawRow(outputs, outputs.map(() => 1), y);
         else for (const output of outputs) y = painter.drawRow([output], [1], y);
-        painter.put(text(document.querySelector("footer")), WIDTH / 2, y + 8, { size: 13, fill: color.muted, align: "center" });
+        for (const line of document.querySelectorAll("footer p")) {
+            painter.put(text(line), WIDTH / 2, y + 8, { size: 13, fill: color.muted, align: "center" });
+            y += 22;
+        }
 
         const result = document.createElement("canvas");
         result.width = canvas.width;
-        result.height = Math.ceil((y + 32) * SCALE);
+        result.height = Math.ceil((y + 10) * SCALE);
         result.getContext("2d").drawImage(canvas, 0, 0);
         return new Promise((resolve, reject) => {
             result.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("画像を作れませんでした"))), "image/png");

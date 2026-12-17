@@ -18,6 +18,7 @@
             <button type="button" id="tab-detail" aria-pressed="true">物理ダメージ</button>
             <button type="button" id="tab-compare" aria-pressed="false">物理の型比較</button>
             <button type="button" id="tab-magic" aria-pressed="false">魔法ダメージ</button>
+            <button type="button" id="open-library" class="plain">プリセット</button>
             <button type="button" id="save-image" class="plain">画像で保存</button>
             <button type="button" id="reset" class="plain">初期化する</button>
         </div>
@@ -125,7 +126,8 @@
                 <li>「画像で保存」は、開いているタブの入力と結果を1枚の画像にします。</li>
                 <li>物理のグラフと表の「指定」の列は、防御側に入力した防御力での値です。ほかの列は50万刻みの目安です。</li>
                 <li>魔法ダメージでは、レベル差の補正や上限の扱いは完全には解析されていません。</li>
-                <li>入力内容はこのブラウザにだけ保存されます。</li>
+                <li>「プリセット」で、今の入力に名前を付けて保存し、あとから呼び出せます。すべてのタブの入力をまとめて保存します。</li>
+                <li>入力内容とプリセットは、このブラウザにだけ保存されます。</li>
             </ul>
             </div>
             <div>
@@ -140,7 +142,26 @@
         </section>
     </main>
 
-    <footer>非公式のファンツールです。ゲーム画像の著作権は権利者に帰属します。</footer>
+    <footer>
+        <p>非公式のファンツールです。ゲーム画像の著作権は権利者に帰属します。</p>
+        <p>RED STONE © L&amp;K Co., Ltd. All Rights Reserved.</p>
+    </footer>
+
+    <dialog id="library" aria-labelledby="library-title">
+        <div class="library-head">
+            <h2 id="library-title">プリセット</h2>
+            <button type="button" id="library-close" aria-label="閉じる">✕</button>
+        </div>
+        <form id="library-form">
+            <label for="library-name">今の入力を保存</label>
+            <div class="library-new">
+                <input type="text" id="library-name" maxlength="40" placeholder="名前を入力" autocomplete="off">
+                <button type="submit">保存</button>
+            </div>
+        </form>
+        <p id="library-message" role="status"></p>
+        <ul id="library-list"></ul>
+    </dialog>
 
     <script src="js/calc.js"></script>
     <script src="js/main.js"></script>
