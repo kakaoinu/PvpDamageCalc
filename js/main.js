@@ -12,6 +12,7 @@
     // ウポ補助：レベルごとのPVP攻撃力・PVP防御力（%）
     const UPO_LEVELS = Object.fromEntries(
         [15, 15, 16, 17, 18, 21, 23, 25, 27, 29, 33, 35, 38, 41, 45, 50].map((rate, i) => [15 + i, rate]));
+    // finger: 指。同じ指を2つ装備できるのは、項目をまたいでキャラごとに1種類まで
     // section: ボタンと説明を分ける小見出し
     const inSection = (section, presets) => presets.map((p) => ({ ...p, section }));
     // levels: レベルを選ぶもの。picks には個数の代わりにレベルを入れる
@@ -34,8 +35,8 @@
                 { id: "irregular45", label: "灼熱変換非規格武器", value: 45, slot: "weapon" },
                 { id: "scorchArmor7", label: "灼熱変換鎧", value: 7, slot: "armor" },
                 { id: "scorchArmor9", label: "灼熱変換鎧", value: 9, slot: "armor" },
-                { id: "cure", label: "ワールドキュア", value: 5, count: 2 },
-                { id: "ring", label: "滅亡指", value: 6, count: 2 },
+                { id: "cure", label: "ワールドキュア", value: 5, count: 2, finger: true },
+                { id: "ring", label: "滅亡指", value: 6, count: 2, finger: true },
                 { id: "denrin", label: "電燐", value: 5 },
             ]),
         ],
@@ -56,13 +57,13 @@
                 { id: "armor35", label: "非規格鎧", value: 35, slot: "armor" },
                 { id: "armor42", label: "非規格鎧", value: 42, slot: "armor" },
                 { id: "armor", label: "非規格鎧", value: 50, slot: "armor" },
-                { id: "cure", label: "ワールドキュア", value: 5, count: 2 },
-                { id: "ring", label: "滅亡指", value: 3, count: 2 },
+                { id: "cure", label: "ワールドキュア", value: 5, count: 2, finger: true },
+                { id: "ring", label: "滅亡指", value: 3, count: 2, finger: true },
             ]),
         ],
         defenseDown: [
             { id: "frontline", label: "フロントライン", value: 20 },
-            { id: "ring", label: "緩和の指輪", value: 5, count: 2 },
+            { id: "ring", label: "緩和の指輪", value: 5, count: 2, finger: true },
             { id: "scorpion", label: "蠍王の指輪", value: 3 },
         ],
         gloryFinal: [
@@ -72,7 +73,7 @@
                 { id: "chip", label: "チップフォーユー", job: "マスケ", value: 30 },
             ]),
             ...inSection("装備", [
-                { id: "glory", label: "神の栄誉", value: 10, count: 2 },
+                { id: "glory", label: "神の栄誉", value: 10, count: 2, finger: true },
                 { id: "omen", label: "兆候", value: 13 },
                 { id: "fate", label: "宿命", value: 13 },
             ]),
@@ -97,7 +98,7 @@
     const presetHint = (key) => PRESETS[key].map((p, i, all) => {
         const heading = p.section && p.section !== (all[i - 1] || {}).section ? `【${p.section}】\n` : "";
         return heading + presetText(p);
-    }).join("\n");
+    }).join("\n") + (PRESETS[key].some((p) => p.finger) ? "\n※同じ指を2つ装備できるのは、全体で1種類までです。" : "");
 
     // type: number = そのままの数値 / percent = %で入力し小数で保持 / check = チェックボックス
     //       select = options の [値, 表示名] から選ぶ
@@ -269,6 +270,12 @@
         return PRESETS[key].reduce((sum, p) => sum + rate(p, picks[p.id] || 0), 0) / 100;
     }
 
+    // 2つ装備している指の一覧
+    function doubledFingers(picks) {
+        return Object.keys(picks).flatMap((key) => PRESETS[key]
+            .filter((p) => p.finger && picks[key][p.id] === 2).map((preset) => ({ key, preset })));
+    }
+
     // 以前のボタンを今のボタンに読み替える
     const LEGACY_PICKS = {
         badge: { c45: 5, creatureAtk: 1, creatureDef: 1, pvpBadge: 1, mb: 1 },
@@ -301,6 +308,8 @@
             }
             if (pickedRate(key, valid) <= values[key] + 1e-6) picks[key] = valid;
         }
+        // 指の制限がなかった頃の保存値：2つ目の種類からは1つに減らし、差は直接入力として残す
+        for (const { key, preset } of doubledFingers(picks).slice(1)) picks[key][preset.id] = 1;
         return picks;
     }
 
@@ -342,7 +351,8 @@
     }
 
     // ボタンの行を開いている項目。比較タブは列が多いので、はじめは閉じておく
-    const openPresets = new Set([...ATTACK_FIELDS, ...DEFENSE_FIELDS, ...MAGIC_ATTACK_FIELDS, ...MAGIC_DEFENSE_FIELDS]
+    const ALL_FIELDS = [...ATTACK_FIELDS, ...DEFENSE_FIELDS, ...MAGIC_ATTACK_FIELDS, ...MAGIC_DEFENSE_FIELDS];
+    const openPresets = new Set(ALL_FIELDS
         .filter((f) => PRESETS[f.key])
         .flatMap((f) => ["detail-att", "detail-def", "magic-att", "magic-def"].map((id) => `${id}-${f.key}`)));
 
@@ -452,6 +462,13 @@
 
     // ボタンを押したとき：直接入力の分は残し、ボタンの合計だけを入れ替える
     function setPick(field, group, preset, count) {
+        if (preset.finger && count === 2) {
+            // ほかに2つ装備している指があれば1つに減らす（別の項目にあることもある）
+            for (const other of doubledFingers(state[group].picks)) {
+                if (other.preset === preset) continue;
+                setPick(ALL_FIELDS.find((f) => f.key === other.key), group, other.preset, 1);
+            }
+        }
         const old = state[group].picks[field.key] || {};
         const manual = state[group][field.key] - pickedRate(field.key, old);
         const picks = { ...old };
