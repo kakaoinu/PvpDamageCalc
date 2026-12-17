@@ -52,6 +52,8 @@
             { id: "hiden", label: "秘伝体現", job: "闘士", value: 50 },
             { id: "geist", label: "ワイルドガイスト", job: "闘士", value: 10 },
             { id: "chip", label: "チップフォーユー", value: 30 },
+            { id: "omen", label: "兆候", value: 13 },
+            { id: "fate", label: "宿命", value: 13 },
         ],
         critSkill: [
             { id: "bloody", label: "ブラッディアームス", job: "戦士", value: 50 },
