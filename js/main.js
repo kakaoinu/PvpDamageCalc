@@ -5,34 +5,75 @@
     const TABS = ["detail", "compare", "magic"];
     const DEFENSE_STEPS = Array.from({ length: 10 }, (_, i) => (i + 1) * 500000);
 
+    // ボタンで加算できる数値（%）。1か所にまとめ、ボタンと説明の両方に使う。
+    // slot: 同じslotのものは1つだけ選べる / job: 職業が違うもの同士は同時に選べない / count: 選べる個数の上限
+    const PRESETS = {
+        pvpAttack: [
+            { id: "crest", label: "45クレスト5枚", value: 225, slot: "crest" },
+            { id: "crest35", label: "35クレスト5枚", value: 175, slot: "crest" },
+            { id: "creatureAtk", label: "PVP攻撃クリーチャー", value: 40 },
+            { id: "creatureDef", label: "PVP防御クリーチャー", value: 15 },
+            { id: "pvpBadge", label: "バッジ", value: 13 },
+            { id: "mb", label: "MB", value: 5 },
+            { id: "weapon36", label: "灼熱変換武器", value: 36, slot: "weapon" },
+            { id: "weapon46", label: "灼熱変換武器", value: 46, slot: "weapon" },
+            { id: "irregular35", label: "灼熱変換非規格武器", value: 35, slot: "weapon" },
+            { id: "irregular40", label: "灼熱変換非規格武器", value: 40, slot: "weapon" },
+            { id: "irregular45", label: "灼熱変換非規格武器", value: 45, slot: "weapon" },
+            { id: "scorchArmor7", label: "灼熱変換鎧", value: 7, slot: "armor" },
+            { id: "scorchArmor9", label: "灼熱変換鎧", value: 9, slot: "armor" },
+            { id: "cure", label: "ワールドキュア", value: 5, count: 2 },
+            { id: "ring", label: "滅亡指", value: 6, count: 2 },
+            { id: "denrin", label: "電燐", value: 5 },
+        ],
+        // クリーチャーの攻撃と防御は、PVP攻撃力とは値が逆になる
+        pvpDefense: [
+            { id: "crest", label: "45クレスト5枚", value: 225, slot: "crest" },
+            { id: "crest35", label: "35クレスト5枚", value: 175, slot: "crest" },
+            { id: "creatureAtk", label: "PVP攻撃クリーチャー", value: 15 },
+            { id: "creatureDef", label: "PVP防御クリーチャー", value: 40 },
+            { id: "pvpBadge", label: "バッジ", value: 13 },
+            { id: "mb", label: "MB", value: 5 },
+            { id: "scorchArmor7", label: "灼熱変換鎧", value: 7, slot: "armor" },
+            { id: "scorchArmor9", label: "灼熱変換鎧", value: 9, slot: "armor" },
+            { id: "armor35", label: "非規格鎧", value: 35, slot: "armor" },
+            { id: "armor42", label: "非規格鎧", value: 42, slot: "armor" },
+            { id: "armor", label: "非規格鎧", value: 50, slot: "armor" },
+            { id: "cure", label: "ワールドキュア", value: 5, count: 2 },
+            { id: "ring", label: "滅亡指", value: 3, count: 2 },
+        ],
+        defenseDown: [
+            { id: "frontline", label: "フロントライン", value: 20 },
+            { id: "ring", label: "緩和の指輪", value: 5 },
+        ],
+        gloryFinal: [
+            { id: "glory", label: "神の栄誉", value: 10, count: Infinity },
+            { id: "hiden", label: "秘伝体現", job: "闘士", value: 50 },
+            { id: "geist", label: "ワイルドガイスト", job: "闘士", value: 10 },
+            { id: "chip", label: "チップフォーユー", value: 30 },
+        ],
+        critSkill: [
+            { id: "bloody", label: "ブラッディアームス", job: "戦士", value: 50 },
+            { id: "hunter", label: "ハンターズアイ", job: "アーチャー", value: 20 },
+            { id: "heat", label: "ヒート・アンド・ムーブ", job: "マスケ", value: 20 },
+            { id: "focusing", label: "フォーカシングアラウンド", job: "マスケ", value: 30 },
+        ],
+    };
+    const presetName = (p) => p.label + (p.job ? `（${p.job}）` : "");
+    const presetHint = (key) => PRESETS[key]
+        .map((p) => `${presetName(p)}：${p.count ? "1つにつき" : ""}${p.value}%${p.count === 2 ? "（2つまで）" : ""}`).join("\n");
+
     // type: number = そのままの数値 / percent = %で入力し小数で保持 / check = チェックボックス
     //       select = options の [値, 表示名] から選ぶ
     // hint: 項目名にカーソルを合わせたときに出す説明
-    const PVP_ATTACK_HINT = [
-        "45クレスト5枚：225%",
-        "PVP攻防クリーチャー：55%",
-        "45クレスト5枚+PVP攻防クリーチャーバッジ：293%",
-        "ワールドキュア：5%",
-        "灼熱変換武器：46%",
-        "滅亡指：6%",
-    ].join("\n");
-    const PVP_DEFENSE_HINT = [
-        "45クレスト5枚：225%",
-        "PVP攻防クリーチャー：55%",
-        "45クレスト5枚+PVP攻防クリーチャーバッジ：293%",
-        "ワールドキュア：5%",
-        "非規格鎧：50%",
-        "滅亡指：3%",
-    ].join("\n");
-
     const ATTACK_FIELDS = [
         { key: "maxDamage", label: "最大表記ダメージ", type: "number" },
-        { key: "pvpAttack", label: "PVP攻撃力", type: "percent", hint: PVP_ATTACK_HINT },
+        { key: "pvpAttack", label: "PVP攻撃力", type: "percent", hint: presetHint("pvpAttack") },
         { key: "humanDamage", label: "人間型ダメージ", type: "percent" },
         { key: "defenseDown", label: "最終防御低下", type: "percent", max: 100,
-            hint: "フロントライン：20%\n緩和の指輪：5%" },
+            hint: presetHint("defenseDown") },
         { key: "gloryFinal", label: "最終ダメージ", type: "percent",
-            hint: "神の栄誉：1つにつき10%\n秘伝体現（闘士）：50%\nワイルドガイスト（闘士）：10%" },
+            hint: presetHint("gloryFinal") },
         { key: "petSkill", label: "ミニペット合成スキル", type: "select",
             options: [["chowa", "陰陽調和"], ["yugo", "陰陽融合"], ["junou", "柔能制剛"], ["goju", "剛柔之道"], ["none", "合成スキルなし"]],
             hint: "陰陽調和：ミニペットスキルLv+2\n陰陽融合：ミニペットスキルLv+1\n柔能制剛：最終ダメージ+30%\n剛柔之道：最終ダメージ+50%\nミニペットスキルLvは、ヘヴィウェザーの効果に反映されます。" },
@@ -47,11 +88,11 @@
         { key: "cruel", label: "クルーエル", type: "check",
             hint: "霊術師のクルーエルソウルを使うときにオンにします。" },
         { key: "critSkill", label: "クリダメスキル", type: "percent",
-            hint: "ブラッディアームス（戦士）：50%\nハンターズアイ（アーチャー）：20%\nヒート・アンド・ムーブ（マスケ）：20%\nフォーカシングアラウンド（マスケ）：30%\nインサイト（メイド）：スキルレベル依存（ダブクリのみ）\nヒート・アンド・ムーブとフォーカシングアラウンドは加算されます（両方で50%）。" },
+            hint: presetHint("critSkill") + "\nインサイト（メイド）：スキルレベル依存（ダブクリのみ）\nヒート・アンド・ムーブとフォーカシングアラウンドは加算されます（両方で50%）。" },
     ];
     const DEFENSE_FIELDS = [
         { key: "defense", label: "防御力", type: "number" },
-        { key: "pvpDefense", label: "PVP防御力", type: "percent", hint: PVP_DEFENSE_HINT },
+        { key: "pvpDefense", label: "PVP防御力", type: "percent", hint: presetHint("pvpDefense") },
         { key: "humanResist", label: "人間型ダメージ抵抗", type: "percent" },
         { key: "yangDefense", label: "陽ペット対人間型防御", type: "percent" },
         { key: "damageReduction", label: "被ダメージ減少", type: "percent", max: 100 },
@@ -71,7 +112,7 @@
         { key: "elementWeak", label: "属性弱化", type: "percent",
             hint: "防御側の「属性補正を30%に固定」をオフにすると入力できます。" },
         { key: "humanMagic", label: "人間型魔法ダメージ", type: "percent" },
-        { key: "pvpAttack", label: "PVP攻撃力", type: "percent", hint: PVP_ATTACK_HINT },
+        { key: "pvpAttack", label: "PVP攻撃力", type: "percent", hint: presetHint("pvpAttack") },
         { key: "finalMagic", label: "最終魔法ダメージ", type: "percent" },
         { key: "valor", label: "勇猛", type: "check",
             hint: "条件を満たしたときだけオンにします。ダメージが1.3倍になります。" },
@@ -85,38 +126,49 @@
             hint: "「属性補正を30%に固定」をオフにすると入力できます。" },
         { key: "raceResist", label: "種族抵抗", type: "percent",
             hint: "足の製錬や、頭の人間型魔法ダメージ軽減などを含めます。" },
-        { key: "pvpDefense", label: "PVP防御力", type: "percent", hint: PVP_DEFENSE_HINT },
+        { key: "pvpDefense", label: "PVP防御力", type: "percent", hint: presetHint("pvpDefense") },
         { key: "damageReduction", label: "被ダメージ減少", type: "percent", max: 100 },
         { key: "turningPoint", label: "転換点", type: "check" },
         { key: "shieldRing", label: "シールド指 Lv30", type: "check",
             hint: "16%の確率で発動し、ダメージが半分になります。期待値では0.92倍です。" },
     ];
-    const SELECT_OPTIONS = Object.fromEntries(
-        ATTACK_FIELDS.filter((f) => f.type === "select").map((f) => [f.key, f.options]));
     const MAGIC_ROWS = [["normal", "通常"], ["crit", "魔法致命打"], ["smash", "魔法強打"]];
     const MAGIC_FACTORS = [
         ["element", "属性補正"], ["race", "種族補正"], ["pvp", "PVP攻防補正"], ["reduction", "被ダメージ減少"],
         ["turningPoint", "転換点"], ["final", "最終魔法ダメージ"], ["valor", "勇猛"],
     ];
 
-    // 比較タブの4つの型。unused は計算に影響しない入力欄。
+    // 比較タブで選べる型。id は expectedDamage の結果の名前と同じ。unused は計算に影響しない入力欄。
     const BUILDS = [
-        { id: "other", label: "致命減その他", result: "other", unused: ["bloodthirst"] },
-        { id: "pure5", label: "致命減純粋5段", result: "pure5", unused: ["bloodthirst"] },
-        { id: "smash", label: "致命減物理強打", result: "smash", unused: ["cruel", "critSkill"] },
-        { id: "ogre", label: "オーガ", result: "ogre", unused: ["bloodthirst"] },
+        { id: "other", label: "致命減その他", unused: ["bloodthirst"] },
+        { id: "pure5", label: "致命減純粋5段", unused: ["bloodthirst"] },
+        { id: "pure1", label: "致命減純粋1段", unused: ["bloodthirst"] },
+        { id: "smash", label: "致命減物理強打", unused: ["cruel", "critSkill"] },
+        { id: "ogre", label: "オーガ", unused: ["bloodthirst"] },
     ];
+    const BUILD_FIELD = {
+        key: "build", label: "型", type: "select",
+        options: BUILDS.map((b) => [b.id, b.label]), onChange: renderCompareAttackers,
+    };
+    const SELECT_OPTIONS = Object.fromEntries(
+        [BUILD_FIELD, ...ATTACK_FIELDS].filter((f) => f.type === "select").map((f) => [f.key, f.options]));
 
-    // 比較タブの表の行。物理強打は運の影響を受けない。
-    const COMPARE_ROWS = [
-        { build: "other", lucky: true, luck: "運勝ち" },
-        { build: "other", lucky: false, luck: "運負け" },
-        { build: "pure5", lucky: true, luck: "運勝ち" },
-        { build: "pure5", lucky: false, luck: "運負け" },
-        { build: "smash", lucky: true },
-        { build: "ogre", lucky: true, luck: "運勝ち" },
-        { build: "ogre", lucky: false, luck: "運負け" },
-    ].map((row) => Object.assign(row, BUILDS.find((b) => b.id === row.build)));
+    // 比較タブの4列。同じ型を並べても見分けられるよう番号を付ける。
+    // legacy: 型が固定だった頃の保存名
+    const SLOTS = [
+        { group: "slot1", mark: "①", legacy: "other" },
+        { group: "slot2", mark: "②", legacy: "pure5" },
+        { group: "slot3", mark: "③", legacy: "smash" },
+        { group: "slot4", mark: "④", legacy: "ogre" },
+    ];
+    const LEGACY_GROUPS = Object.fromEntries(SLOTS.map((s) => [s.group, s.legacy]));
+
+    function compareColumns() {
+        return SLOTS.map(({ group, mark }) => {
+            const build = BUILDS.find((b) => b.id === state[group].build);
+            return { group, mark, build: build.id, label: `${mark} ${build.label}`, unused: build.unused };
+        });
+    }
 
     const ACTUAL_ROWS = [
         ["white", "白ダメージ"], ["crit", "クリティカル"], ["pureCrit", "純粋クリ"],
@@ -127,39 +179,84 @@
         ["smash", "物理強打"], ["ogre", "オーガ"],
     ];
 
+    const CREST_AND_CREATURES = { crest: 1, creatureAtk: 1, creatureDef: 1 };
+    const WITH_BADGE = { ...CREST_AND_CREATURES, pvpBadge: 1 };
+
+    // picks: 項目ごとの、オンになっているボタンと個数。項目の値 = 直接入力の分 + ボタンの合計
     function attacker(values) {
         return Object.assign({
             maxDamage: 400000, pvpAttack: 2.93, humanDamage: 3, defenseDown: 0.25,
             gloryFinal: 0, petSkill: "none", heavyWeather: false, heavyWeatherCount: 1, rampage: false, bloodthirst: false, cruel: false, critSkill: 0,
+            picks: { pvpAttack: { ...WITH_BADGE }, defenseDown: { frontline: 1, ring: 1 } },
         }, values);
     }
     function defender(values) {
         return Object.assign({
             defense: 1000000, pvpDefense: 2.93, humanResist: 1.2, yangDefense: 0.8,
             damageReduction: 0, turningPoint: true, shieldRing: true, battleWeight: true,
+            picks: { pvpDefense: { ...WITH_BADGE } },
         }, values);
     }
     function defaults() {
+        const ringOnly = { pvpAttack: { ...WITH_BADGE }, defenseDown: { ring: 1 } };
         return {
             tab: "detail",
-            detailAtt: attacker({ defenseDown: 0.05, petSkill: "goju", bloodthirst: true }),
+            detailAtt: attacker({ defenseDown: 0.05, petSkill: "goju", bloodthirst: true, picks: { ...ringOnly } }),
             detailDef: defender(),
-            other: attacker(),
-            pure5: attacker({ maxDamage: 250000 }),
-            smash: attacker({ defenseDown: 0.05, bloodthirst: true }),
-            ogre: attacker({ pvpAttack: 3.39, defenseDown: 0.3 }),
-            defA: defender({ pvpDefense: 2, yangDefense: 0, battleWeight: false }),
+            slot1: attacker({ build: "other" }),
+            slot2: attacker({ build: "pure5", maxDamage: 250000 }),
+            slot3: attacker({ build: "smash", defenseDown: 0.05, bloodthirst: true, picks: { ...ringOnly } }),
+            slot4: attacker({
+                build: "ogre", pvpAttack: 3.39, defenseDown: 0.3,
+                picks: { pvpAttack: { ...WITH_BADGE, weapon46: 1 }, defenseDown: { frontline: 1, ring: 1 } },
+            }),
+            defA: defender({ pvpDefense: 2, yangDefense: 0, battleWeight: false, picks: {} }),
             defB: defender(),
             // 表記とPVP攻防は出典記事の計算例（クレセント）の値
             magicAtt: {
                 skillMin1: 3562992, skillMax1: 5859726, skillMin2: 0, skillMax2: 0,
                 elementWeak: 0, humanMagic: 0.8, pvpAttack: 3.26, finalMagic: 0.26, valor: true, rampage: true,
+                picks: { pvpAttack: { ...CREST_AND_CREATURES, weapon46: 1 } },
             },
             magicDef: {
                 elementFloor: true, elementResist: 0, raceResist: 0, pvpDefense: 1.8,
-                damageReduction: 0, turningPoint: true, shieldRing: true,
+                damageReduction: 0, turningPoint: true, shieldRing: true, picks: {},
             },
         };
+    }
+
+    const roundRate = (v) => Math.round(v * 1e6) / 1e6;
+    function pickedRate(key, picks) {
+        return PRESETS[key].reduce((sum, p) => sum + (picks[p.id] || 0) * p.value, 0) / 100;
+    }
+
+    // 以前のボタンを今のボタンに読み替える
+    const LEGACY_PICKS = {
+        badge: ["crest", "creatureAtk", "creatureDef", "pvpBadge"], creature: ["creatureAtk", "creatureDef"], weapon: ["weapon46"],
+    };
+
+    // 保存されたボタンの状態を確かめる。値と合わないものは使わず、すべて直接入力として扱う
+    function loadPicks(saved, values, base) {
+        const picks = {};
+        for (const key of Object.keys(PRESETS)) {
+            if (!(key in values)) continue;
+            const found = saved.picks ? saved.picks[key] : values[key] === base[key] && base.picks[key];
+            if (!found || typeof found !== "object") continue;
+            const source = { ...found };
+            for (const [old, ids] of Object.entries(LEGACY_PICKS)) {
+                if (found[old]) for (const id of ids) source[id] = 1;
+            }
+            const valid = {};
+            for (const p of PRESETS[key]) {
+                const n = source[p.id];
+                if (Number.isInteger(n) && n > 0) valid[p.id] = Math.min(n, p.count || 1);
+            }
+            // バッジのボタンがなかった頃の初期値は、バッジの13%を直接入力として持っている
+            if (valid.crest && valid.creatureAtk && valid.creatureDef && !valid.pvpBadge
+                && Math.abs(values[key] - pickedRate(key, valid) - 0.13) < 1e-6) valid.pvpBadge = 1;
+            if (pickedRate(key, valid) <= values[key] + 1e-6) picks[key] = valid;
+        }
+        return picks;
     }
 
     // 保存値のうち、型が正しいものだけを初期値に上書きする
@@ -170,15 +267,20 @@
         if (!saved || typeof saved !== "object") return base;
         if (TABS.includes(saved.tab)) base.tab = saved.tab;
         for (const group of Object.keys(base)) {
-            if (group === "tab" || !saved[group]) continue;
-            for (const key of Object.keys(base[group])) {
-                const v = saved[group][key];
+            const source = saved[group] || saved[LEGACY_GROUPS[group]];
+            if (group === "tab" || !source) continue;
+            const values = { ...base[group] };
+            for (const key of Object.keys(values)) {
+                if (key === "picks") continue;
+                const v = source[key];
                 const options = SELECT_OPTIONS[key];
                 if (options ? options.some(([value]) => value === v)
-                    : typeof v === typeof base[group][key] && (typeof v !== "number" || Number.isFinite(v))) {
-                    base[group][key] = v;
+                    : typeof v === typeof values[key] && (typeof v !== "number" || Number.isFinite(v))) {
+                    values[key] = v;
                 }
             }
+            values.picks = loadPicks(source, values, base[group]);
+            base[group] = values;
         }
         return base;
     }
@@ -194,23 +296,142 @@
         return node;
     }
 
+    // ボタンの行を開いている項目。比較タブは列が多いので、はじめは閉じておく
+    const openPresets = new Set([...ATTACK_FIELDS, ...DEFENSE_FIELDS, ...MAGIC_ATTACK_FIELDS, ...MAGIC_DEFENSE_FIELDS]
+        .filter((f) => PRESETS[f.key])
+        .flatMap((f) => ["detail-att", "detail-def", "magic-att", "magic-def"].map((id) => `${id}-${f.key}`)));
+
     // 入力表：行 = 項目、列 = キャラ（型）
     function renderInputs(container, fields, columns) {
         const table = el("table", { className: "inputs" });
         if (columns.length > 1) {
             table.append(el("thead", {}, [el("tr", {}, [
                 el("th", { scope: "col", textContent: "項目" }),
-                ...columns.map((c) => el("th", { scope: "col", textContent: c.label })),
+                ...columns.map((c) => el("th", { scope: "col" }, c.build
+                    ? [el("span", { className: "mark", textContent: c.mark }), createInput(BUILD_FIELD, c)]
+                    : [c.label])),
             ])]));
         }
         const body = el("tbody");
         for (const field of fields) {
-            const row = el("tr", {}, [el("th", { scope: "row" }, [createLabel(field)])]);
-            for (const column of columns) row.append(el("td", {}, [createInput(field, column)]));
-            body.append(row);
+            const head = el("th", { scope: "row" }, [createLabel(field)]);
+            body.append(el("tr", {}, [head, ...columns.map((c) => el("td", {}, [createInput(field, c)]))]));
+            if (PRESETS[field.key]) {
+                const row = createPresetRow(field, columns);
+                head.append(createPresetToggle(field, `${container.id}-${field.key}`, row));
+                body.append(row);
+            }
         }
         table.append(body);
         container.replaceChildren(table);
+    }
+
+    function createPresetToggle(field, id, row) {
+        const button = el("button", { type: "button", className: "open-presets" });
+        const sync = () => {
+            const open = openPresets.has(id);
+            row.hidden = !open;
+            button.textContent = open ? "−" : "＋";
+            button.setAttribute("aria-expanded", String(open));
+            button.setAttribute("aria-label", `${field.label}のボタンを${open ? "閉じる" : "開く"}`);
+        };
+        button.addEventListener("click", () => {
+            if (!openPresets.delete(id)) openPresets.add(id);
+            sync();
+        });
+        sync();
+        return button;
+    }
+
+    function createPresetRow(field, columns) {
+        const row = el("tr", { className: "presets" });
+        if (columns.length > 1) row.append(el("td"));
+        for (const column of columns) {
+            const used = !(column.unused || []).includes(field.key);
+            row.append(el("td", { colSpan: columns.length > 1 ? 1 : 2 }, used ? [createPresets(field, column)] : []));
+        }
+        return row;
+    }
+
+    function createPresets(field, column) {
+        const { group } = column;
+        const count = (id) => (state[group].picks[field.key] || {})[id] || 0;
+        const box = el("div", { id: `${group}-${field.key}-presets`, className: "preset-box" });
+        box.setAttribute("role", "group");
+        box.setAttribute("aria-label", `${column.label} ${field.label}のボタン`);
+        for (const p of PRESETS[field.key]) {
+            const text = `${p.label} ${p.value}`;
+            if (p.count) {
+                const step = (sign, diff) => {
+                    const button = el("button", { type: "button", className: "chip", textContent: sign });
+                    button.setAttribute("aria-label", `${p.label}を1つ${diff > 0 ? "増やす" : "減らす"}`);
+                    button.addEventListener("click", () => setPick(field, group, p, Math.min(p.count, Math.max(0, count(p.id) + diff))));
+                    return button;
+                };
+                const label = el("span", { className: "chip-count" });
+                label.dataset.pick = p.id;
+                label.dataset.text = text;
+                box.append(el("span", { className: "counter" }, [step("−", -1), label, step("＋", 1)]));
+            } else {
+                const button = el("button", { type: "button", className: "chip", textContent: text });
+                button.title = presetName(p);
+                button.dataset.pick = p.id;
+                button.addEventListener("click", () => setPick(field, group, p, count(p.id) ? 0 : 1));
+                box.append(button);
+            }
+        }
+        const clear = el("button", { type: "button", className: "chip clear", textContent: "0にする" });
+        clear.addEventListener("click", () => setRate(field, group, 0, {}));
+        box.append(clear, el("span", { className: "manual" }));
+        syncPresets(field, group, box);
+        return box;
+    }
+
+    function conflicts(a, b) {
+        return Boolean((a.slot && a.slot === b.slot) || (a.job && b.job && a.job !== b.job));
+    }
+
+    // ボタンを押したとき：直接入力の分は残し、ボタンの合計だけを入れ替える
+    function setPick(field, group, preset, count) {
+        const old = state[group].picks[field.key] || {};
+        const manual = state[group][field.key] - pickedRate(field.key, old);
+        const picks = { ...old };
+        delete picks[preset.id];
+        if (count > 0) {
+            for (const p of PRESETS[field.key]) if (p !== preset && conflicts(p, preset)) delete picks[p.id];
+            picks[preset.id] = count;
+        }
+        setRate(field, group, Math.max(0, manual) + pickedRate(field.key, picks), picks);
+    }
+
+    function setRate(field, group, rate, picks) {
+        const values = state[group];
+        values[field.key] = roundRate(field.max ? Math.min(rate, field.max / 100) : rate);
+        values.picks[field.key] = picks;
+        document.getElementById(`${group}-${field.key}`).value = formatInput(field, values[field.key]);
+        syncPresets(field, group);
+        update();
+    }
+
+    function syncPresets(field, group, box = document.getElementById(`${group}-${field.key}-presets`)) {
+        if (!box) return;
+        const picks = state[group].picks[field.key] || {};
+        for (const node of box.querySelectorAll("[data-pick]")) {
+            const n = picks[node.dataset.pick] || 0;
+            if (node.dataset.text) {
+                node.textContent = `${node.dataset.text} ×${n}`;
+                node.classList.toggle("on", n > 0);
+            } else {
+                node.setAttribute("aria-pressed", String(n > 0));
+            }
+        }
+        const manual = roundRate(state[group][field.key] - pickedRate(field.key, picks));
+        box.querySelector(".manual").textContent = manual > 0 ? `直接入力 ${formatInput(field, manual)}%` : "";
+    }
+
+    function formatInput(field, value) {
+        // 2.93 * 100 の浮動小数の端数を表示しない
+        return (value * (field.type === "percent" ? 100 : 1)).toLocaleString("ja-JP", { maximumFractionDigits: 6 });
     }
 
     // 項目の説明。表の横スクロールで切れないよう、画面に固定した1つの要素を使い回す
@@ -266,7 +487,14 @@
         if (field.type === "select") {
             input.append(...field.options.map(([, label]) => el("option", { textContent: label })));
             input.selectedIndex = field.options.findIndex(([value]) => value === values[field.key]);
-            input.addEventListener("change", () => { values[field.key] = field.options[input.selectedIndex][0]; update(); });
+            input.addEventListener("change", () => {
+                values[field.key] = field.options[input.selectedIndex][0];
+                if (field.onChange) {
+                    field.onChange();
+                    document.getElementById(input.id).focus();
+                }
+                update();
+            });
             return input;
         }
 
@@ -275,10 +503,7 @@
         input.type = "text";
         input.inputMode = "decimal";
         input.autocomplete = "off";
-        // 2.93 * 100 の浮動小数の端数を表示しない
-        const show = () => {
-            input.value = (values[field.key] * scale).toLocaleString("ja-JP", { maximumFractionDigits: 6 });
-        };
+        const show = () => { input.value = formatInput(field, values[field.key]); };
         show();
         input.addEventListener("focus", () => input.select());
         input.addEventListener("input", () => {
@@ -287,6 +512,11 @@
             if (!Number.isFinite(v) || v < 0) v = 0;
             if (field.max) v = Math.min(v, field.max);
             values[field.key] = v / scale;
+            // 直接入力した値を優先し、ボタンはすべてオフにする
+            if (PRESETS[field.key]) {
+                values.picks[field.key] = {};
+                syncPresets(field, column.group);
+            }
             update();
         });
         input.addEventListener("change", show);
@@ -399,22 +629,26 @@
 
     function updateCompare() {
         let invalid = false;
-        for (const b of BUILDS) syncHeavyWeather(b.id);
+        const columns = compareColumns();
+        for (const c of columns) syncHeavyWeather(c.group);
         for (const [id, group] of [["compare-a", "defA"], ["compare-b", "defB"]]) {
             const def = state[group];
+            const damage = (c, d, lucky) => DamageCalc.expectedDamage(state[c.group], def, d, lucky)[c.build];
             setDefenseLabel(`${id}-defense`, def.defense);
-            const rows = COMPARE_ROWS.map(({ id: build, label, luck, lucky, result }) => ({
-                label, luck, calc: (d) => DamageCalc.expectedDamage(state[build], def, d, lucky)[result],
-            }));
-            renderBars(`${id}-bars`, BUILDS.map((b) => ({
-                label: b.label,
-                high: DamageCalc.expectedDamage(state[b.id], def, def.defense, true)[b.result],
-                low: DamageCalc.expectedDamage(state[b.id], def, def.defense, false)[b.result],
-            })));
+            renderBars(`${id}-bars`, columns.map((c) => (
+                { label: c.label, high: damage(c, def.defense, true), low: damage(c, def.defense, false) }
+            )));
+            // 物理強打は運の影響を受けないので1行だけにする
+            const rows = columns.flatMap((c) => (c.build === "smash" ? [[true]] : [[true, "運勝ち"], [false, "運負け"]])
+                .map(([lucky, luck]) => ({ label: c.label, luck, calc: (d) => damage(c, d, lucky) })));
             const bad = renderResults(id, def.defense, rows, true);
             invalid = invalid || bad;
         }
         return invalid;
+    }
+
+    function renderCompareAttackers() {
+        renderInputs(document.getElementById("compare-att"), ATTACK_FIELDS, compareColumns());
     }
 
     function formatRange([min, max], format = formatDamage) {
@@ -499,7 +733,7 @@
         const $ = (id) => document.getElementById(id);
         renderInputs($("detail-att"), ATTACK_FIELDS, [{ group: "detailAtt", label: "攻撃側" }]);
         renderInputs($("detail-def"), DEFENSE_FIELDS, [{ group: "detailDef", label: "防御側" }]);
-        renderInputs($("compare-att"), ATTACK_FIELDS, BUILDS.map((b) => ({ group: b.id, label: b.label, unused: b.unused })));
+        renderCompareAttackers();
         renderInputs($("compare-def"), DEFENSE_FIELDS, [{ group: "defA", label: "防御側A" }, { group: "defB", label: "防御側B" }]);
         renderInputs($("magic-att"), MAGIC_ATTACK_FIELDS, [{ group: "magicAtt", label: "攻撃側" }]);
         renderInputs($("magic-def"), MAGIC_DEFENSE_FIELDS, [{ group: "magicDef", label: "防御側" }]);

@@ -18,6 +18,7 @@
             <button type="button" id="tab-detail" aria-pressed="true">物理ダメージ</button>
             <button type="button" id="tab-compare" aria-pressed="false">物理の型比較</button>
             <button type="button" id="tab-magic" aria-pressed="false">魔法ダメージ</button>
+            <button type="button" id="save-image" class="plain">画像で保存</button>
             <button type="button" id="reset" class="plain">初期値に戻す</button>
         </div>
     </header>
@@ -118,6 +119,10 @@
             <h2>使い方</h2>
             <ul>
                 <li>点線の付いた項目名にカーソルを合わせると説明が出ます。スマホではタップしてください。</li>
+                <li>装備やスキルのボタンを押すと、数値が加算されます。もう一度押すと外れます。比較タブでは、項目名の横の「＋」で開きます。</li>
+                <li>数値は直接入力もできます。入力するとボタンはすべてオフになり、その後に押したボタンの数値は入力した値に加算されます。</li>
+                <li>型比較では、列の見出しで型を選べます。同じ型を並べて比べることもできます。</li>
+                <li>「画像で保存」は、開いているタブの入力と結果を1枚の画像にします。</li>
                 <li>物理のグラフと表の「指定」の列は、防御側に入力した防御力での値です。ほかの列は50万刻みの目安です。</li>
                 <li>魔法ダメージでは、レベル差の補正や上限の扱いは完全には解析されていません。</li>
                 <li>入力内容はこのブラウザにだけ保存されます。</li>
@@ -139,5 +144,6 @@
 
     <script src="js/calc.js"></script>
     <script src="js/main.js"></script>
+    <script src="js/share.js"></script>
 </body>
 </html>
