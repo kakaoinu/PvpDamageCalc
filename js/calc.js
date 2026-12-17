@@ -59,7 +59,8 @@
 
     // kind: "crit" = クリティカル（運負け） / "doubleCrit" = ダブルクリティカル（運勝ち）
     function critBonus(att, kind) {
-        return 1 + (att.cruel ? CRUEL_BONUS : 0) + att.critSkill + heavyWeatherBonus(att, kind);
+        const doubleOnly = kind === "doubleCrit" ? att.doubleCritSkill || 0 : 0;
+        return 1 + (att.cruel ? CRUEL_BONUS : 0) + att.critSkill + doubleOnly + heavyWeatherBonus(att, kind);
     }
 
     // 物理強打の倍率部分。final: 1 + 最終ダメージの加算

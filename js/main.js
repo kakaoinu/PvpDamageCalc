@@ -60,8 +60,12 @@
         critSkill: [
             { id: "bloody", label: "ブラッディアームス", job: "戦士", value: 50 },
             { id: "hunter", label: "ハンターズアイ", job: "アーチャー", value: 20 },
+            { id: "snipe", label: "スナイプ", job: "アーチャー", value: 30 },
             { id: "heat", label: "ヒート・アンド・ムーブ", job: "マスケ", value: 20 },
             { id: "focusing", label: "フォーカシングアラウンド", job: "マスケ", value: 30 },
+        ],
+        doubleCritSkill: [
+            { id: "lucky", label: "ラッキーストライク", job: "キャプテン", value: 15 },
         ],
     };
     const presetName = (p) => p.label + (p.job ? `（${p.job}）` : "");
@@ -95,7 +99,9 @@
         { key: "cruel", label: "クルーエル", type: "check",
             hint: "霊術師のクルーエルソウルを使うときにオンにします。" },
         { key: "critSkill", label: "クリダメスキル", type: "percent",
-            hint: presetHint("critSkill") + "\nインサイト（メイド）：スキルレベル依存（ダブクリのみ）\nヒート・アンド・ムーブとフォーカシングアラウンドは加算されます（両方で50%）。" },
+            hint: presetHint("critSkill") + "\nスナイプはスキルLv100での上限値です（Lv50なら15%）。スナイプで攻撃するときだけオンにします。\nヒート・アンド・ムーブとフォーカシングアラウンドは加算されます（両方で50%）。" },
+        { key: "doubleCritSkill", label: "ダブクリダメスキル", type: "percent",
+            hint: presetHint("doubleCritSkill") + "\nインサイト（メイド）：スキルレベル依存\n運勝ち（ダブルクリティカル）だけに加算されます。\nラッキーストライクはスキルLv90以上（発動率100%）の値です。発動率が低いときは、発動したときの値になります。" },
     ];
     const DEFENSE_FIELDS = [
         { key: "defense", label: "防御力", type: "number" },
@@ -150,7 +156,7 @@
         { id: "other", label: "致命減その他", unused: ["bloodthirst"] },
         { id: "pure5", label: "致命減純粋5段", unused: ["bloodthirst"] },
         { id: "pure1", label: "致命減純粋1段", unused: ["bloodthirst"] },
-        { id: "smash", label: "致命減物理強打", unused: ["cruel", "critSkill"] },
+        { id: "smash", label: "致命減物理強打", unused: ["cruel", "critSkill", "doubleCritSkill"] },
         { id: "ogre", label: "オーガ", unused: ["bloodthirst"] },
     ];
     const BUILD_FIELD = {
@@ -193,7 +199,7 @@
     function attacker(values) {
         return Object.assign({
             maxDamage: 400000, pvpAttack: 2.93, humanDamage: 3, defenseDown: 0.25,
-            gloryFinal: 0, petSkill: "none", heavyWeather: false, heavyWeatherCount: 1, rampage: false, bloodthirst: false, cruel: false, critSkill: 0,
+            gloryFinal: 0, petSkill: "none", heavyWeather: false, heavyWeatherCount: 1, rampage: false, bloodthirst: false, cruel: false, critSkill: 0, doubleCritSkill: 0,
             picks: { pvpAttack: { ...BASE_PVP }, defenseDown: { frontline: 1, ring: 1 } },
         }, values);
     }
