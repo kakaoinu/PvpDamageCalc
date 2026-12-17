@@ -7,13 +7,15 @@
 
     // ボタンで加算できる数値（%）。1か所にまとめ、ボタンと説明の両方に使う。
     // slot: 同じslotのものは1つだけ選べる / job: 職業が違うもの同士は同時に選べない / count: 選べる個数の上限
+    // crest: 種類を混ぜて、合わせて CREST_MAX 枚まで選べる
+    const CREST_MAX = 5;
     const PRESETS = {
         pvpAttack: [
-            { id: "crest", label: "45クレスト5枚", value: 225, slot: "crest" },
-            { id: "crest35", label: "35クレスト5枚", value: 175, slot: "crest" },
+            { id: "c45", label: "45クレスト", value: 45, count: CREST_MAX, crest: true },
+            { id: "c35", label: "35クレスト", value: 35, count: CREST_MAX, crest: true },
             { id: "creatureAtk", label: "PVP攻撃クリーチャー", value: 40 },
             { id: "creatureDef", label: "PVP防御クリーチャー", value: 15 },
-            { id: "pvpBadge", label: "バッジ", value: 13 },
+            { id: "pvpBadge", label: "バッジ", value: 8 },
             { id: "mb", label: "MB", value: 5 },
             { id: "weapon36", label: "灼熱変換武器", value: 36, slot: "weapon" },
             { id: "weapon46", label: "灼熱変換武器", value: 46, slot: "weapon" },
@@ -28,11 +30,11 @@
         ],
         // クリーチャーの攻撃と防御は、PVP攻撃力とは値が逆になる
         pvpDefense: [
-            { id: "crest", label: "45クレスト5枚", value: 225, slot: "crest" },
-            { id: "crest35", label: "35クレスト5枚", value: 175, slot: "crest" },
+            { id: "c45", label: "45クレスト", value: 45, count: CREST_MAX, crest: true },
+            { id: "c35", label: "35クレスト", value: 35, count: CREST_MAX, crest: true },
             { id: "creatureAtk", label: "PVP攻撃クリーチャー", value: 15 },
             { id: "creatureDef", label: "PVP防御クリーチャー", value: 40 },
-            { id: "pvpBadge", label: "バッジ", value: 13 },
+            { id: "pvpBadge", label: "バッジ", value: 8 },
             { id: "mb", label: "MB", value: 5 },
             { id: "scorchArmor7", label: "灼熱変換鎧", value: 7, slot: "armor" },
             { id: "scorchArmor9", label: "灼熱変換鎧", value: 9, slot: "armor" },
@@ -44,14 +46,14 @@
         ],
         defenseDown: [
             { id: "frontline", label: "フロントライン", value: 20 },
-            { id: "ring", label: "緩和の指輪", value: 5 },
+            { id: "ring", label: "緩和の指輪", value: 5, count: 2 },
             { id: "scorpion", label: "蠍王の指輪", value: 3 },
         ],
         gloryFinal: [
             { id: "glory", label: "神の栄誉", value: 10, count: 2 },
             { id: "hiden", label: "秘伝体現", job: "闘士", value: 50 },
             { id: "geist", label: "ワイルドガイスト", job: "闘士", value: 10 },
-            { id: "chip", label: "チップフォーユー", value: 30 },
+            { id: "chip", label: "チップフォーユー", job: "マスケ", value: 30 },
             { id: "omen", label: "兆候", value: 13 },
             { id: "fate", label: "宿命", value: 13 },
         ],
@@ -63,8 +65,10 @@
         ],
     };
     const presetName = (p) => p.label + (p.job ? `（${p.job}）` : "");
-    const presetHint = (key) => PRESETS[key]
-        .map((p) => `${presetName(p)}：${p.count ? "1つにつき" : ""}${p.value}%${p.count === 2 ? "（2つまで）" : ""}`).join("\n");
+    const presetHint = (key) => PRESETS[key].map((p) => {
+        if (p.crest) return `${p.label}：1枚につき${p.value}%（35と45を合わせて${CREST_MAX}枚まで）`;
+        return `${presetName(p)}：${p.count ? `1つにつき${p.value}%（${p.count}つまで）` : `${p.value}%`}`;
+    }).join("\n");
 
     // type: number = そのままの数値 / percent = %で入力し小数で保持 / check = チェックボックス
     //       select = options の [値, 表示名] から選ぶ
@@ -182,26 +186,26 @@
         ["smash", "物理強打"], ["ogre", "オーガ"],
     ];
 
-    const CREST_AND_CREATURES = { crest: 1, creatureAtk: 1, creatureDef: 1 };
-    const WITH_BADGE = { ...CREST_AND_CREATURES, pvpBadge: 1 };
+    const BADGES = { pvpBadge: 1, mb: 1 };
+    const BASE_PVP = { c45: CREST_MAX, creatureAtk: 1, creatureDef: 1, ...BADGES };
 
     // picks: 項目ごとの、オンになっているボタンと個数。項目の値 = 直接入力の分 + ボタンの合計
     function attacker(values) {
         return Object.assign({
             maxDamage: 400000, pvpAttack: 2.93, humanDamage: 3, defenseDown: 0.25,
             gloryFinal: 0, petSkill: "none", heavyWeather: false, heavyWeatherCount: 1, rampage: false, bloodthirst: false, cruel: false, critSkill: 0,
-            picks: { pvpAttack: { ...WITH_BADGE }, defenseDown: { frontline: 1, ring: 1 } },
+            picks: { pvpAttack: { ...BASE_PVP }, defenseDown: { frontline: 1, ring: 1 } },
         }, values);
     }
     function defender(values) {
         return Object.assign({
             defense: 1000000, pvpDefense: 2.93, humanResist: 1.2, yangDefense: 0.8,
             damageReduction: 0, turningPoint: true, shieldRing: true, battleWeight: true,
-            picks: { pvpDefense: { ...WITH_BADGE } },
+            picks: { pvpDefense: { ...BASE_PVP } },
         }, values);
     }
     function defaults() {
-        const ringOnly = { pvpAttack: { ...WITH_BADGE }, defenseDown: { ring: 1 } };
+        const ringOnly = { pvpAttack: { ...BASE_PVP }, defenseDown: { ring: 1 } };
         return {
             tab: "detail",
             detailAtt: attacker({ defenseDown: 0.05, petSkill: "goju", bloodthirst: true, picks: { ...ringOnly } }),
@@ -211,19 +215,19 @@
             slot3: attacker({ build: "smash", defenseDown: 0.05, bloodthirst: true, picks: { ...ringOnly } }),
             slot4: attacker({
                 build: "ogre", pvpAttack: 3.39, defenseDown: 0.3,
-                picks: { pvpAttack: { ...WITH_BADGE, weapon46: 1 }, defenseDown: { frontline: 1, ring: 1 } },
+                picks: { pvpAttack: { ...BASE_PVP, weapon46: 1 }, defenseDown: { frontline: 1, ring: 2 } },
             }),
-            defA: defender({ pvpDefense: 2, yangDefense: 0, battleWeight: false, picks: {} }),
+            defA: defender({ pvpDefense: 2, yangDefense: 0, battleWeight: false, picks: { pvpDefense: { ...BADGES } } }),
             defB: defender(),
-            // 表記とPVP攻防は出典記事の計算例（クレセント）の値
+            // 表記とPVP防御力は出典記事の計算例（クレセント）の値
             magicAtt: {
                 skillMin1: 3562992, skillMax1: 5859726, skillMin2: 0, skillMax2: 0,
-                elementWeak: 0, humanMagic: 0.8, pvpAttack: 3.26, finalMagic: 0.26, valor: true, rampage: true,
-                picks: { pvpAttack: { ...CREST_AND_CREATURES, weapon46: 1 } },
+                elementWeak: 0, humanMagic: 0.8, pvpAttack: 3.39, finalMagic: 0.26, valor: true, rampage: true,
+                picks: { pvpAttack: { ...BASE_PVP, weapon46: 1 } },
             },
             magicDef: {
                 elementFloor: true, elementResist: 0, raceResist: 0, pvpDefense: 1.8,
-                damageReduction: 0, turningPoint: true, shieldRing: true, picks: {},
+                damageReduction: 0, turningPoint: true, shieldRing: true, picks: { pvpDefense: { ...BADGES } },
             },
         };
     }
@@ -235,7 +239,10 @@
 
     // 以前のボタンを今のボタンに読み替える
     const LEGACY_PICKS = {
-        badge: ["crest", "creatureAtk", "creatureDef", "pvpBadge"], creature: ["creatureAtk", "creatureDef"], weapon: ["weapon46"],
+        badge: { c45: 5, creatureAtk: 1, creatureDef: 1, pvpBadge: 1, mb: 1 },
+        creature: { creatureAtk: 1, creatureDef: 1 },
+        weapon: { weapon46: 1 },
+        crest: { c45: 5 }, crest35: { c35: 5 }, crest45x2: { c45: 2 }, crest35x2: { c35: 2 },
     };
 
     // 保存されたボタンの状態を確かめる。値と合わないものは使わず、すべて直接入力として扱う
@@ -247,16 +254,18 @@
             if (!found || typeof found !== "object") continue;
             const source = { ...found };
             for (const [old, ids] of Object.entries(LEGACY_PICKS)) {
-                if (found[old]) for (const id of ids) source[id] = 1;
+                if (found[old]) Object.assign(source, ids);
             }
             const valid = {};
             for (const p of PRESETS[key]) {
                 const n = source[p.id];
                 if (Number.isInteger(n) && n > 0) valid[p.id] = Math.min(n, p.count || 1);
             }
-            // バッジのボタンがなかった頃の初期値は、バッジの13%を直接入力として持っている
-            if (valid.crest && valid.creatureAtk && valid.creatureDef && !valid.pvpBadge
-                && Math.abs(values[key] - pickedRate(key, valid) - 0.13) < 1e-6) valid.pvpBadge = 1;
+            // 以前の初期値は、バッジ8%+MB5%の13%を直接入力か「バッジ 13」として持っている
+            if (valid.c45 === CREST_MAX && valid.creatureAtk && valid.creatureDef && !valid.mb) {
+                const rest = values[key] - pickedRate(key, { ...valid, ...BADGES });
+                if (Math.abs(rest) < 1e-6) Object.assign(valid, BADGES);
+            }
             if (pickedRate(key, valid) <= values[key] + 1e-6) picks[key] = valid;
         }
         return picks;
@@ -367,7 +376,7 @@
             if (p.count) {
                 const step = (sign, diff) => {
                     const button = el("button", { type: "button", className: "chip", textContent: sign });
-                    button.setAttribute("aria-label", `${p.label}を1つ${diff > 0 ? "増やす" : "減らす"}`);
+                    button.setAttribute("aria-label", `${p.label}を1${p.crest ? "枚" : "つ"}${diff > 0 ? "増やす" : "減らす"}`);
                     button.addEventListener("click", () => setPick(field, group, p, Math.min(p.count, Math.max(0, count(p.id) + diff))));
                     return button;
                 };
@@ -403,6 +412,9 @@
         if (count > 0) {
             for (const p of PRESETS[field.key]) if (p !== preset && conflicts(p, preset)) delete picks[p.id];
             picks[preset.id] = count;
+            // クレストが上限を超えるときは、もう一方の枚数を減らして入れ替える
+            const other = preset.crest && PRESETS[field.key].find((p) => p.crest && p !== preset);
+            if (other) picks[other.id] = Math.min(picks[other.id] || 0, CREST_MAX - count);
         }
         setRate(field, group, Math.max(0, manual) + pickedRate(field.key, picks), picks);
     }
