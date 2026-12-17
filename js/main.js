@@ -838,7 +838,7 @@
 
     for (const name of TABS) document.getElementById(`tab-${name}`).addEventListener("click", () => showTab(name));
     document.getElementById("reset").addEventListener("click", () => {
-        if (!confirm("すべてのタブの入力を0にしますか？（ボタンとスイッチもすべてオフになります）")) return;
+        if (!confirm("すべてのタブの入力を初期化しますか？（数値は0になり、ボタンとスイッチもすべてオフになります）")) return;
         clearState();
         renderAll();
     });
