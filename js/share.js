@@ -20,7 +20,9 @@
         const select = cell.querySelector("select");
         if (select) {
             const value = select.disabled ? "—" : select.selectedOptions[0].textContent;
-            return text(cell.querySelector(".mark")) + (cell.querySelector(".mark") ? " " : "") + value;
+            const name = cell.querySelector(".column-name");
+            const label = name && name.value.trim() ? `${name.value.trim()}（${value}）` : value;
+            return text(cell.querySelector(".mark")) + (cell.querySelector(".mark") ? " " : "") + label;
         }
         const level = cell.querySelector(".level-value");
         if (level) return text(level);

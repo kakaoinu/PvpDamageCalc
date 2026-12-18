@@ -222,6 +222,7 @@ button.chip.clear { color: var(--muted); border-style: dashed; }
 .mark { margin-right: 4px; color: var(--gold); font-size: 1rem; }
 .stacked .inputs thead th:has(select) { padding-right: 0; }
 .inputs thead th select { width: 9em; margin-right: 0; font-size: 0.93rem; }
+.inputs thead th input.column-name { display: block; width: 9em; margin: 4px 0 0 auto; font-size: 0.93rem; text-align: left; }
 
 
 /* チェックボックスをスイッチとして見せる */
@@ -319,6 +320,7 @@ dialog button { flex: none; min-height: 38px; padding: 4px 14px; }
     .bars li, .pair .bars li { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; }
     .bar { grid-row: 2; grid-column: 1 / -1; height: 14px; }
     .stacked input[type="text"] { width: 5.4em; padding-inline: 5px; }
+    .stacked .inputs thead th input.column-name { width: 8.2em; }
     .stacked .inputs th:first-child { min-width: 6.8em; white-space: normal; line-height: 1.35; position: sticky; left: 0; z-index: 1; background: var(--panel-solid); }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -213,7 +213,8 @@
     function compareColumns() {
         return SLOTS.map(({ group, mark }) => {
             const build = BUILDS.find((b) => b.id === state[group].build);
-            return { group, mark, build: build.id, label: `${mark} ${build.label}`, unused: build.unused };
+            const name = state[group].name.trim();
+            return { group, mark, build: build.id, label: `${mark} ${name || build.label}`, unused: build.unused };
         });
     }
 
@@ -232,7 +233,7 @@
     function attacker(values) {
         return Object.assign({
             maxDamage: 400000, pvpAttack: 0, humanDamage: 3, defenseDown: 0.25,
-            gloryFinal: 0, petSkill: "none", heavyWeather: false, heavyWeatherCount: 1, rampage: false, bloodthirst: false, cruel: false, critSkill: 0, doubleCritSkill: 0,
+            name: "", gloryFinal: 0, petSkill: "none", heavyWeather: false, heavyWeatherCount: 1, rampage: false, bloodthirst: false, cruel: false, critSkill: 0, doubleCritSkill: 0,
             picks: { defenseDown: { frontline: 1, ring: 1 } },
         }, values);
     }
@@ -402,7 +403,7 @@
             table.append(el("thead", {}, [el("tr", {}, [
                 el("th", { scope: "col", textContent: "項目" }),
                 ...columns.map((c) => el("th", { scope: "col" }, c.build
-                    ? [el("span", { className: "mark", textContent: c.mark }), createInput(BUILD_FIELD, c)]
+                    ? [el("span", { className: "mark", textContent: c.mark }), createInput(BUILD_FIELD, c), createColumnName(c)]
                     : [c.label])),
             ])]));
         }
@@ -649,6 +650,18 @@
         });
         input.addEventListener("change", show);
         return el("span", { className: "number" }, [input, el("span", { className: "unit", textContent: field.type === "percent" ? "%" : "" })]);
+    }
+
+    // 型比較の列の名前。空なら型の名前を使う。入力中に表を作り直すと入力欄が消えるので、結果だけ描き直す
+    function createColumnName(column) {
+        const input = el("input", { type: "text", className: "column-name", maxLength: 20, placeholder: "名前（任意）", autocomplete: "off" });
+        input.value = state[column.group].name;
+        input.setAttribute("aria-label", `${column.mark}の名前（空なら型の名前）`);
+        input.addEventListener("input", () => {
+            state[column.group].name = input.value;
+            update();
+        });
+        return input;
     }
 
     function createLevel(field, column) {
