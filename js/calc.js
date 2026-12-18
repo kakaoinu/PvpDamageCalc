@@ -46,7 +46,7 @@
     function beforeRoot(att, def, defense) {
         const attack = att.maxDamage * (1 + att.pvpAttack - def.pvpDefense) * (1 + att.humanDamage);
         if (!(attack > 0)) return NaN;
-        const guard = defense * (1 + def.pvpDefense) * (1 + def.yangDefense)
+        const guard = defense * (1 + def.pvpDefense) * (1 + def.yangDefense * (def.yangTwin ? 2 : 1))
             * (1 + def.pvpDefense + def.humanResist) * (1 - att.defenseDown);
         return attack / (1 + guard / attack) * (1 - def.damageReduction);
     }

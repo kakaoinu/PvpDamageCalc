@@ -139,7 +139,9 @@
         { key: "pvpDefense", label: "PVP防御力", type: "percent", hint: presetHint("pvpDefense") },
         { key: "humanResist", label: "人間型ダメージ抵抗", type: "percent" },
         { key: "yangDefense", label: "陽ペット対人間型防御", type: "level", ...YANG_LEVEL,
-            hint: `Lv1につき${YANG_LEVEL.perLevel}%です（Lv${YANG_LEVEL.maxLevel}まで）。` },
+            hint: `1体分の値です。Lv1につき${YANG_LEVEL.perLevel}%です（Lv${YANG_LEVEL.maxLevel}まで）。` },
+        { key: "yangTwin", label: "陽ツイン", type: "check",
+            hint: "陽ペットを2体つけるときにオンにします。陽ペット対人間型防御が2倍になります（2体とも同じレベルとして計算します）。" },
         { key: "damageReduction", label: "被ダメージ減少", type: "percent", max: 100 },
         { key: "turningPoint", label: "転換点", type: "check" },
         { key: "shieldRing", label: "シールド指", type: "check",
@@ -236,7 +238,7 @@
     }
     function defender(values) {
         return Object.assign({
-            defense: 1000000, pvpDefense: 0, humanResist: 1.2, yangDefense: 0.8,
+            defense: 1000000, pvpDefense: 0, humanResist: 1.2, yangDefense: 0.8, yangTwin: false,
             damageReduction: 0, turningPoint: true, shieldRing: true, battleWeight: true,
             picks: {},
         }, values);
