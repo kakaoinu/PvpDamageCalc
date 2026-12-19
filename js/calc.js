@@ -52,9 +52,8 @@
     }
 
     function heavyWeatherBonus(att, kind) {
-        if (!att.heavyWeather) return 0;
         const { base, perLevel } = HEAVY_WEATHER[kind];
-        return att.heavyWeatherCount * (base + perLevel * PET_SKILLS[att.petSkill].level);
+        return (att.heavyWeatherCount || 0) * (base + perLevel * PET_SKILLS[att.petSkill].level);
     }
 
     // kind: "crit" = クリティカル（運負け） / "doubleCrit" = ダブルクリティカル（運勝ち）

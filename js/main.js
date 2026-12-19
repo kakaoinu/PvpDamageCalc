@@ -108,7 +108,7 @@
     //       select = options の [値, 表示名] から選ぶ
     // hint: 項目名にカーソルを合わせたときに出す説明
     const ATTACK_FIELDS = [
-        { key: "maxDamage", label: "最大表記ダメージ", type: "number" },
+        { key: "maxDamage", label: "最大表記ダメージ", type: "number", step: 10000 },
         { key: "pvpAttack", label: "PVP攻撃力", type: "percent", hint: presetHint("pvpAttack") },
         { key: "humanDamage", label: "人間型ダメージ", type: "percent" },
         { key: "defenseDown", label: "最終防御低下", type: "percent", max: 100,
@@ -118,10 +118,8 @@
         { key: "petSkill", label: "ミニペット合成スキル", type: "select",
             options: [["chowa", "陰陽調和"], ["yugo", "陰陽融合"], ["junou", "柔能制剛"], ["goju", "剛柔之道"], ["none", "合成スキルなし"]],
             hint: "陰陽調和：ミニペットスキルLv+2\n陰陽融合：ミニペットスキルLv+1\n柔能制剛：最終ダメージ+30%\n剛柔之道：最終ダメージ+50%\nミニペットスキルLvは、ヘヴィウェザーの効果に反映されます。" },
-        { key: "heavyWeather", label: "ヘヴィウェザー", type: "check",
-            hint: "1体ごとに次の効果が付きます。\n運負け：クリティカルダメージ+70%（スキルLv+1ごとに+10%）\n運勝ち：ダブルクリティカルダメージ+14%（スキルLv+1ごとに+2%）\n物理強打：強打ダメージ+35%（スキルLv+1ごとに+5%）" },
-        { key: "heavyWeatherCount", label: "ヘヴィウェザー適用数", type: "select", options: [[1, "1体"], [2, "2体"]],
-            hint: "ヘヴィウェザーをオンにすると選べます。2体なら効果が2倍になります。" },
+        { key: "heavyWeatherCount", label: "ヘヴィウェザー", type: "select", options: [[0, "なし"], [1, "1体"], [2, "2体"]],
+            hint: "ヘヴィウェザーを持つミニペットの数を選びます。1体ごとに次の効果が付きます。\n運負け：クリティカルダメージ+70%（スキルLv+1ごとに+10%）\n運勝ち：ダブルクリティカルダメージ+14%（スキルLv+1ごとに+2%）\n物理強打：強打ダメージ+35%（スキルLv+1ごとに+5%）" },
         { key: "rampage", label: "魔力の暴走", type: "check",
             hint: "実ダメージの表は発動したときの値、期待値は発動率を踏まえた値です。" },
         { key: "bloodthirst", label: "血の渇き", type: "check",
@@ -233,7 +231,7 @@
     function attacker(values) {
         return Object.assign({
             maxDamage: 400000, pvpAttack: 0, humanDamage: 3, defenseDown: 0.25,
-            name: "", gloryFinal: 0, petSkill: "none", heavyWeather: false, heavyWeatherCount: 1, rampage: false, bloodthirst: false, cruel: false, critSkill: 0, doubleCritSkill: 0,
+            name: "", gloryFinal: 0, petSkill: "none", heavyWeatherCount: 0, rampage: false, bloodthirst: false, cruel: false, critSkill: 0, doubleCritSkill: 0,
             picks: { defenseDown: { frontline: 1, ring: 1 } },
         }, values);
     }
@@ -279,7 +277,6 @@
             for (const [key, value] of Object.entries(values)) {
                 if (key === "picks") values.picks = {};
                 else if (key === "petSkill") values.petSkill = "none";
-                else if (key === "heavyWeatherCount") values.heavyWeatherCount = 1;
                 else if (typeof value === "number") values[key] = 0;
                 else if (typeof value === "boolean" && key !== "elementFloor") values[key] = false;
             }
@@ -372,6 +369,8 @@
                 }
             }
             // 以前は%を直接入力していたので、いちばん近いレベルに直す
+            // 以前はオン・オフのスイッチと適用数（1～2）が別だった
+            if (source.heavyWeather === false) values.heavyWeatherCount = 0;
             if ("yangDefense" in values) values.yangDefense = levelRate(YANG_LEVEL, toLevel(YANG_LEVEL, values.yangDefense));
             values.picks = loadPicks(source, values, base[group]);
             base[group] = values;
@@ -649,7 +648,20 @@
             update();
         });
         input.addEventListener("change", show);
-        return el("span", { className: "number" }, [input, el("span", { className: "unit", textContent: field.type === "percent" ? "%" : "" })]);
+        const unit = el("span", { className: "unit", textContent: field.type === "percent" ? "%" : "" });
+        if (!field.step) return el("span", { className: "number" }, [input, unit]);
+        // −/＋で step ずつ増減する
+        const step = (sign, diff) => {
+            const button = el("button", { type: "button", className: "chip step", textContent: sign });
+            button.setAttribute("aria-label", `${column.label} ${field.label}を${field.step.toLocaleString("ja-JP")}${diff > 0 ? "増やす" : "減らす"}`);
+            button.addEventListener("click", () => {
+                values[field.key] = Math.max(0, values[field.key] + diff * field.step);
+                show();
+                update();
+            });
+            return button;
+        };
+        return el("span", { className: "number stepper" }, [step("−", -1), input, step("＋", 1)]);
     }
 
     // 型比較の列の名前。空なら型の名前を使う。入力中に表を作り直すと入力欄が消えるので、結果だけ描き直す
@@ -766,14 +778,7 @@
         return results.some((line) => line.some((v) => !Number.isFinite(v)));
     }
 
-    // ヘヴィウェザーがオフの間は適用数を選べないようにする
-    function syncHeavyWeather(group) {
-        const count = document.getElementById(`${group}-heavyWeatherCount`);
-        if (count) count.disabled = !state[group].heavyWeather;
-    }
-
     function updateDetail() {
-        syncHeavyWeather("detailAtt");
         const att = state.detailAtt;
         const def = state.detailDef;
         const high = DamageCalc.expectedDamage(att, def, def.defense, true);
@@ -795,7 +800,6 @@
     function updateCompare() {
         let invalid = false;
         const columns = compareColumns();
-        for (const c of columns) syncHeavyWeather(c.group);
         for (const [id, group] of [["compare-a", "defA"], ["compare-b", "defB"]]) {
             const def = state[group];
             const damage = (c, d, lucky) => DamageCalc.expectedDamage(state[c.group], def, d, lucky)[c.build];
