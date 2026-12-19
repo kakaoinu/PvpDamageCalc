@@ -244,7 +244,29 @@ button.chip.clear { color: var(--muted); border-style: dashed; }
 .mark { margin-right: 4px; color: var(--gold); font-size: 1rem; }
 .stacked .inputs thead th:has(select) { padding-right: 0; }
 .inputs thead th select { width: 9em; margin-right: 0; font-size: 0.93rem; }
-.inputs thead th input.column-name { display: block; width: 9em; margin: 4px 0 0 auto; font-size: 0.93rem; text-align: left; }
+.inputs thead th input.column-name { width: 9em; margin: 0; font-size: 0.93rem; text-align: left; }
+#compare-def .column-name { width: 6.6em; }
+.column-foot { display: flex; align-items: center; justify-content: flex-end; gap: 2px; margin-top: 4px; }
+
+/* 列の並べ替え（型比較） */
+.inputs thead th.movable { cursor: grab; user-select: none; }
+.inputs thead th.movable :is(select, input) { cursor: auto; }
+.inputs.dragging, .inputs.dragging thead th.movable { cursor: grabbing; }
+button.column-grip {
+    flex: none;
+    min-height: 0;
+    padding: 0 2px;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font-size: 1rem;
+    line-height: 1;
+    cursor: grab;
+    touch-action: none;
+}
+button.column-grip:hover, button.column-grip:focus-visible { color: var(--gold); }
+.inputs .drag-from { opacity: 0.45; }
+.inputs .drag-to { background: rgba(212, 175, 55, 0.14); box-shadow: inset 2px 0 0 var(--gold), inset -2px 0 0 var(--gold); }
 
 
 /* チェックボックスをスイッチとして見せる */

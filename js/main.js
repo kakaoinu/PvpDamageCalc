@@ -237,7 +237,7 @@
     }
     function defender(values) {
         return Object.assign({
-            defense: 1000000, pvpDefense: 0, humanResist: 1.2, yangDefense: 0.8, yangTwin: false,
+            name: "", defense: 1000000, pvpDefense: 0, humanResist: 1.2, yangDefense: 0.8, yangTwin: false,
             damageReduction: 0, turningPoint: true, shieldRing: true, battleWeight: true,
             picks: {},
         }, values);
@@ -396,15 +396,19 @@
         .flatMap((f) => ["detail-att", "detail-def", "magic-att", "magic-def"].map((id) => `${id}-${f.key}`)));
 
     // 入力表：行 = 項目、列 = キャラ（型）
-    function renderInputs(container, fields, columns) {
+    // reorder: 列の並べ替えを受け付けるときに渡す (from, to) => void
+    function renderInputs(container, fields, columns, reorder) {
         const table = el("table", { className: "inputs" });
         if (columns.length > 1) {
+            const grip = (c, i) => reorder ? [createColumnGrip(table, c, i, columns.length, reorder)] : [];
             table.append(el("thead", {}, [el("tr", {}, [
                 el("th", { scope: "col", textContent: "項目" }),
-                ...columns.map((c) => el("th", { scope: "col" }, c.build
-                    ? [el("span", { className: "mark", textContent: c.mark }), createInput(BUILD_FIELD, c), createColumnName(c)]
-                    : [c.label])),
+                ...columns.map((c, i) => el("th", { scope: "col", className: reorder ? "movable" : "" }, c.build
+                    ? [el("span", { className: "mark", textContent: c.mark }), createInput(BUILD_FIELD, c),
+                        el("div", { className: "column-foot" }, [...grip(c, i), createColumnName(c)])]
+                    : [el("span", { className: "column-label", textContent: c.label }), el("div", { className: "column-foot" }, [...grip(c, i), createColumnName(c)])])),
             ])]));
+            if (reorder) enableColumnDrag(table, reorder);
         }
         const body = el("tbody");
         for (const field of fields) {
@@ -418,6 +422,74 @@
         }
         table.append(body);
         container.replaceChildren(table);
+    }
+
+    // 列の移動つまみ。ドラッグのほか、フォーカスして←→キーでも動かせる。
+    function createColumnGrip(table, column, index, count, reorder) {
+        const grip = el("button", { type: "button", className: "column-grip", textContent: "⠿", title: "ドラッグで列を移動" });
+        grip.setAttribute("aria-label", `${column.label}の列を移動（左右の矢印キー）`);
+        grip.addEventListener("keydown", (e) => {
+            const to = index + (e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0);
+            if (to === index || to < 0 || to >= count) return;
+            e.preventDefault();
+            const host = table.parentNode;
+            reorder(index, to);
+            const moved = host.querySelectorAll(".column-grip")[to];
+            if (moved) moved.focus();
+        });
+        return grip;
+    }
+
+    // 見出しをつかんで左右にドラッグすると、列ごと入れ替える。
+    // マウスは見出しのどこでも（入力欄を除く）、タッチはつまみからだけ始める（表の横スクロールを妨げないため）。
+    function enableColumnDrag(table, reorder) {
+        const head = table.tHead;
+        const heads = () => [...head.rows[0].cells].slice(1);
+        let drag = null;
+        const paint = () => {
+            for (const row of table.rows) {
+                [...row.cells].slice(1).forEach((cell, i) => {
+                    cell.classList.toggle("drag-from", !!drag && i === drag.from);
+                    cell.classList.toggle("drag-to", !!drag && i === drag.to && drag.to !== drag.from);
+                });
+            }
+        };
+        const end = (commit) => {
+            if (!drag) return;
+            const { from, to } = drag;
+            drag = null;
+            table.classList.remove("dragging");
+            paint();
+            if (commit && from !== to) reorder(from, to);
+        };
+        head.addEventListener("pointerdown", (e) => {
+            const th = e.target.closest("th.movable");
+            if (!th || e.button !== 0 || e.target.closest("select, input")) return;
+            if (e.pointerType !== "mouse" && !e.target.closest(".column-grip")) return;
+            e.preventDefault();
+            const from = heads().indexOf(th);
+            drag = { from, to: from, id: e.pointerId };
+            try { head.setPointerCapture(e.pointerId); } catch (err) { /* 捕捉できなくても見出しの上では動かせる */ }
+            table.classList.add("dragging");
+            paint();
+        });
+        head.addEventListener("pointermove", (e) => {
+            if (!drag || e.pointerId !== drag.id) return;
+            const all = heads();
+            let to = all.findIndex((th) => e.clientX < th.getBoundingClientRect().right);
+            if (to < 0) to = all.length - 1;
+            if (to !== drag.to) { drag.to = to; paint(); }
+        });
+        head.addEventListener("pointerup", () => end(true));
+        head.addEventListener("pointercancel", () => end(false));
+        head.addEventListener("lostpointercapture", () => end(false));
+    }
+
+    // 列の中身（入力値）を並べ替える。番号①〜④・A/Bは位置に付いたまま。
+    function moveGroups(groups, from, to) {
+        const values = groups.map((g) => state[g]);
+        values.splice(to, 0, values.splice(from, 1)[0]);
+        groups.forEach((g, i) => { state[g] = values[i]; });
     }
 
     function createPresetToggle(field, id, row) {
@@ -668,7 +740,7 @@
     function createColumnName(column) {
         const input = el("input", { type: "text", className: "column-name", maxLength: 20, placeholder: "名前（任意）", autocomplete: "off" });
         input.value = state[column.group].name;
-        input.setAttribute("aria-label", `${column.mark}の名前（空なら型の名前）`);
+        input.setAttribute("aria-label", column.mark ? `${column.mark}の名前（空なら型の名前）` : `${column.label}の名前`);
         input.addEventListener("input", () => {
             state[column.group].name = input.value;
             update();
@@ -804,6 +876,9 @@
             const def = state[group];
             const damage = (c, d, lucky) => DamageCalc.expectedDamage(state[c.group], def, d, lucky)[c.build];
             setDefenseLabel(`${id}-defense`, def.defense);
+            const title = group === "defA" ? "防御側A" : "防御側B";
+            const name = def.name.trim();
+            document.getElementById(`${id}-defense`).parentNode.querySelector("h2").textContent = `${name ? `${title}（${name}）` : title}への期待値`;
             renderBars(`${id}-bars`, columns.map((c) => (
                 { label: c.label, high: damage(c, def.defense, true), low: damage(c, def.defense, false) }
             )));
@@ -817,7 +892,20 @@
     }
 
     function renderCompareAttackers() {
-        renderInputs(document.getElementById("compare-att"), ATTACK_FIELDS, compareColumns());
+        renderInputs(document.getElementById("compare-att"), ATTACK_FIELDS, compareColumns(), (from, to) => {
+            moveGroups(SLOTS.map((s) => s.group), from, to);
+            renderCompareAttackers();
+            update();
+        });
+    }
+
+    function renderCompareDefenders() {
+        const columns = [{ group: "defA", label: "防御側A" }, { group: "defB", label: "防御側B" }];
+        renderInputs(document.getElementById("compare-def"), DEFENSE_FIELDS, columns, (from, to) => {
+            moveGroups(columns.map((c) => c.group), from, to);
+            renderCompareDefenders();
+            update();
+        });
     }
 
     function formatRange([min, max], format = formatDamage) {
@@ -903,7 +991,7 @@
         renderInputs($("detail-att"), ATTACK_FIELDS, [{ group: "detailAtt", label: "攻撃側" }]);
         renderInputs($("detail-def"), DEFENSE_FIELDS, [{ group: "detailDef", label: "防御側" }]);
         renderCompareAttackers();
-        renderInputs($("compare-def"), DEFENSE_FIELDS, [{ group: "defA", label: "防御側A" }, { group: "defB", label: "防御側B" }]);
+        renderCompareDefenders();
         renderInputs($("magic-att"), MAGIC_ATTACK_FIELDS, [{ group: "magicAtt", label: "攻撃側" }]);
         renderInputs($("magic-def"), MAGIC_DEFENSE_FIELDS, [{ group: "magicDef", label: "防御側" }]);
         showTab(state.tab);

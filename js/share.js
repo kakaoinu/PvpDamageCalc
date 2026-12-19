@@ -24,6 +24,11 @@
             const label = name && name.value.trim() ? `${name.value.trim()}（${value}）` : value;
             return text(cell.querySelector(".mark")) + (cell.querySelector(".mark") ? " " : "") + label;
         }
+        const columnLabel = cell.querySelector(".column-label");
+        if (columnLabel) {
+            const name = cell.querySelector(".column-name").value.trim();
+            return name ? `${text(columnLabel)}（${name}）` : text(columnLabel);
+        }
         const level = cell.querySelector(".level-value");
         if (level) return text(level);
         const input = cell.querySelector("input");
