@@ -18,6 +18,7 @@
             <button type="button" id="tab-detail" aria-pressed="true">物理ダメージ</button>
             <button type="button" id="tab-compare" aria-pressed="false">物理の型比較</button>
             <button type="button" id="tab-magic" aria-pressed="false">魔法ダメージ</button>
+            <button type="button" id="tab-presets" aria-pressed="false">プリセット比較</button>
             <button type="button" id="open-library" class="plain">プリセット</button>
             <button type="button" id="save-image" class="plain">画像で保存</button>
             <button type="button" id="reset" class="plain">初期化する</button>
@@ -85,6 +86,33 @@
             </div>
         </div>
 
+        <div id="panel-presets" class="panel stacked" hidden>
+            <div class="side">
+                <section><h2>比べるプリセット</h2><div id="preset-picks"></div></section>
+                <section><h2>防御側</h2><div id="preset-def"></div></section>
+            </div>
+            <div class="output pair">
+                <section class="summary">
+                    <div class="summary-head">
+                        <h2>防御側Aへの期待値</h2>
+                        <span id="preset-a-defense" class="defense"></span>
+                        <p class="legend"><span class="key low"></span>運負け<span class="key high"></span>運勝ち</p>
+                    </div>
+                    <ul id="preset-a-bars" class="bars"></ul>
+                    <div id="preset-a" class="scroll" tabindex="0"></div>
+                </section>
+                <section class="summary">
+                    <div class="summary-head">
+                        <h2>防御側Bへの期待値</h2>
+                        <span id="preset-b-defense" class="defense"></span>
+                        <p class="legend"><span class="key low"></span>運負け<span class="key high"></span>運勝ち</p>
+                    </div>
+                    <ul id="preset-b-bars" class="bars"></ul>
+                    <div id="preset-b" class="scroll" tabindex="0"></div>
+                </section>
+            </div>
+        </div>
+
         <div id="panel-magic" class="panel" hidden>
             <div class="side">
                 <section><h2>攻撃側</h2><div id="magic-att"></div></section>
@@ -127,6 +155,7 @@
                 <li>物理のグラフと表の「指定」の列は、防御側に入力した防御力での値です。ほかの列は50万刻みの目安です。</li>
                 <li>魔法ダメージでは、レベル差の補正や上限の扱いは完全には解析されていません。</li>
                 <li>「プリセット」で、今の入力に名前を付けて保存し、あとから呼び出せます。すべてのタブの入力をまとめて保存します。</li>
+                <li>「プリセット比較」では、選んだプリセットの「物理の型比較」の攻撃側①〜④を並べて比べます。防御側は、今の「物理の型比較」タブの防御側A・Bを使います。</li>
                 <li>入力内容とプリセットは、このブラウザにだけ保存されます。</li>
             </ul>
             </div>

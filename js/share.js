@@ -39,7 +39,15 @@
 
     function readInputs(section) {
         const table = section.querySelector("table");
-        const rows = [...table.querySelectorAll("tbody tr:not(.presets)")].map((tr) => [
+        if (!table) {
+            // プリセット比較：選んだプリセットの名前と、使う防御側を文で書く
+            const picks = section.querySelector(".pick-list");
+            const lines = picks
+                ? [[...picks.querySelectorAll("input:checked")].map((box) => text(box.closest("label"))).join("、") || "なし"]
+                : [...section.querySelectorAll("p")].map(text);
+            return { title: text(section.querySelector("h2")), blocks: lines.map((line) => ({ type: "text", text: line })) };
+        }
+        const rows =[...table.querySelectorAll("tbody tr:not(.presets)")].map((tr) => [
             { text: text(tr.cells[0].querySelector(".hint") || tr.cells[0]) },
             ...[...tr.cells].slice(1).map((cell) => {
                 const value = readCell(cell);

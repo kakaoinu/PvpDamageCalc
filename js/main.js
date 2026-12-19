@@ -3,7 +3,8 @@
 
     const STORAGE_KEY = "pvpDamageCalc.v1";
     const LIBRARY_KEY = "pvpDamageCalc.library.v1";
-    const TABS = ["detail", "compare", "magic"];
+    const PICK_KEY = "pvpDamageCalc.presetCompare.v1";
+    const TABS = ["detail", "compare", "magic", "presets"];
     const DEFENSE_STEPS = Array.from({ length: 10 }, (_, i) => (i + 1) * 500000);
 
     // ボタンで加算できる数値（%）。1か所にまとめ、ボタンと説明の両方に使う。
@@ -208,11 +209,12 @@
     ];
     const LEGACY_GROUPS = Object.fromEntries(SLOTS.map((s) => [s.group, s.legacy]));
 
-    function compareColumns() {
+    // source: 入力一式（プリセット比較では、保存したプリセットの入力を渡す）
+    function compareColumns(source = state) {
         return SLOTS.map(({ group, mark }) => {
-            const build = BUILDS.find((b) => b.id === state[group].build);
-            const name = state[group].name.trim();
-            return { group, mark, build: build.id, label: `${mark} ${name || build.label}`, unused: build.unused };
+            const build = BUILDS.find((b) => b.id === source[group].build);
+            const name = source[group].name.trim();
+            return { group, mark, build: build.id, label: `${mark} ${name || build.label}`, unused: build.unused, att: source[group] };
         });
     }
 
@@ -869,19 +871,27 @@
         return invalid;
     }
 
-    function updateCompare() {
+    function defenderTitle(group) {
+        const title = group === "defA" ? "防御側A" : "防御側B";
+        const name = state[group].name.trim();
+        return name ? `${title}（${name}）` : title;
+    }
+
+    // 防御側A・Bそれぞれへの期待値（棒グラフと表）。columns: compareColumns() の形
+    function renderVersus(prefix, columns, empty) {
         let invalid = false;
-        const columns = compareColumns();
-        for (const [id, group] of [["compare-a", "defA"], ["compare-b", "defB"]]) {
+        for (const [id, group] of [[`${prefix}-a`, "defA"], [`${prefix}-b`, "defB"]]) {
             const def = state[group];
-            const damage = (c, d, lucky) => DamageCalc.expectedDamage(state[c.group], def, d, lucky)[c.build];
+            const damage = (c, d, lucky) => DamageCalc.expectedDamage(c.att, def, d, lucky)[c.build];
             setDefenseLabel(`${id}-defense`, def.defense);
-            const title = group === "defA" ? "防御側A" : "防御側B";
-            const name = def.name.trim();
-            document.getElementById(`${id}-defense`).parentNode.querySelector("h2").textContent = `${name ? `${title}（${name}）` : title}への期待値`;
+            document.getElementById(`${id}-defense`).parentNode.querySelector("h2").textContent = `${defenderTitle(group)}への期待値`;
             renderBars(`${id}-bars`, columns.map((c) => (
                 { label: c.label, high: damage(c, def.defense, true), low: damage(c, def.defense, false) }
             )));
+            if (!columns.length) {
+                document.getElementById(id).replaceChildren(el("p", { className: "note", textContent: empty }));
+                continue;
+            }
             // 物理強打は運の影響を受けないので1行だけにする
             const rows = columns.flatMap((c) => (c.build === "smash" ? [[true]] : [[true, "運勝ち"], [false, "運負け"]])
                 .map(([lucky, luck]) => ({ label: c.label, luck, calc: (d) => damage(c, d, lucky) })));
@@ -889,6 +899,56 @@
             invalid = invalid || bad;
         }
         return invalid;
+    }
+
+    function updateCompare() {
+        return renderVersus("compare", compareColumns());
+    }
+
+    // プリセット比較：選んだプリセットの型比較①〜④を、今の防御側A・Bに当てて並べる。
+    // 選択は名前の配列で別に保存する（"" は今の入力）
+    let picked = (() => {
+        const saved = readStorage(PICK_KEY);
+        return Array.isArray(saved) ? saved.filter((n) => typeof n === "string") : [""];
+    })();
+    function pickEntries() {
+        return [{ name: "", label: "今の入力", source: () => state },
+            ...readLibrary().map((p) => ({ name: p.name, label: p.name, source: () => restore(p.state) }))];
+    }
+    function setPicked(name, on) {
+        picked = on ? [...picked.filter((n) => n !== name), name] : picked.filter((n) => n !== name);
+        try { localStorage.setItem(PICK_KEY, JSON.stringify(picked)); } catch (e) { /* 保存できなくても比較は続ける */ }
+        update();
+    }
+
+    function renderPresetPicks() {
+        const entries = pickEntries();
+        const list = el("ul", { className: "pick-list" }, entries.map(({ name, label }) => {
+            const box = el("input", { type: "checkbox", checked: picked.includes(name) });
+            box.addEventListener("change", () => setPicked(name, box.checked));
+            return el("li", {}, [el("label", {}, [box, el("span", { textContent: label })])]);
+        }));
+        const parts = [list];
+        if (entries.length === 1) {
+            parts.push(el("p", { className: "note", textContent: "保存したプリセットはまだありません。「プリセット」で今の入力に名前を付けて保存すると、ここに並びます。" }));
+        }
+        document.getElementById("preset-picks").replaceChildren(...parts);
+    }
+
+    function updatePresets() {
+        renderPresetPicks();
+        const edit = el("button", { type: "button", className: "plain", textContent: "防御側を編集する" });
+        edit.addEventListener("click", () => showTab("compare"));
+        document.getElementById("preset-def").replaceChildren(
+            ...["defA", "defB"].map((g) => el("p", { className: "def-line", textContent: `${defenderTitle(g)}：防御力 ${formatMan(state[g].defense)}` })),
+            el("p", { className: "note", textContent: "「物理の型比較」タブの防御側A・Bを使います。" }),
+            edit,
+        );
+        const columns = pickEntries().filter((e) => picked.includes(e.name)).flatMap((entry) => {
+            const source = entry.source();
+            return compareColumns(source).map((c) => ({ ...c, label: `${entry.label} ${c.label}` }));
+        });
+        return renderVersus("preset", columns, "「比べるプリセット」で、比べたいものを選んでください。");
     }
 
     function renderCompareAttackers() {
@@ -969,7 +1029,7 @@
         return false;
     }
 
-    const UPDATERS = { detail: updateDetail, compare: updateCompare, magic: updateMagic };
+    const UPDATERS = { detail: updateDetail, compare: updateCompare, magic: updateMagic, presets: updatePresets };
 
     function update() {
         const invalid = UPDATERS[state.tab]();
@@ -1063,6 +1123,7 @@
         ]));
         document.getElementById("library-list").replaceChildren(
             ...(items.length ? items : [el("li", { className: "empty", textContent: "保存したプリセットはまだありません。" })]));
+        if (state.tab === "presets") update();
     }
 
     document.getElementById("open-library").addEventListener("click", () => {

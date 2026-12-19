@@ -347,6 +347,13 @@ dialog button { flex: none; min-height: 38px; padding: 4px 14px; }
 #library-list .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 #library-list .empty { color: var(--muted); }
 
+/* プリセット比較 */
+.pick-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(13em, 1fr)); gap: 0 16px; margin: 0 0 8px; padding: 0; list-style: none; }
+.pick-list label { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); cursor: pointer; }
+.pick-list span { min-width: 0; overflow-wrap: anywhere; }
+#preset-def .def-line { margin: 0 0 6px; }
+#preset-def .note { margin: 10px 0; }
+
 @media (max-width: 1100px) {
     .stacked .side, .pair { grid-template-columns: minmax(0, 1fr); }
 }
