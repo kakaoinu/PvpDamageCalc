@@ -122,7 +122,24 @@ section {
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
 }
 .note { margin: -4px 0 10px; color: var(--muted); font-size: 0.87rem; }
-#warning { margin: 0 0 16px; padding: 12px 18px; border: 1px solid var(--red); border-radius: 8px; background: var(--panel-solid); }
+/* 画面下に重ねて出し、表示・非表示でページがずれないようにする */
+#warning {
+    position: fixed;
+    left: 50%;
+    bottom: 16px;
+    z-index: 20;
+    width: max-content;
+    max-width: calc(100vw - 32px);
+    margin: 0;
+    padding: 12px 18px;
+    border: 1px solid var(--red);
+    border-radius: 8px;
+    background: var(--panel-solid);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+#warning[hidden] { display: none; }
 
 /* 期待値の棒グラフ */
 .summary-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-bottom: 12px; }
