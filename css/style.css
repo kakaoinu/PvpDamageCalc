@@ -122,11 +122,11 @@ section {
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
 }
 .note { margin: -4px 0 10px; color: var(--muted); font-size: 0.87rem; }
-/* 画面下に重ねて出し、表示・非表示でページがずれないようにする */
+/* 画面上に重ねて出し、表示・非表示でページがずれないようにする */
 #warning {
     position: fixed;
     left: 50%;
-    bottom: 16px;
+    top: 16px;
     z-index: 20;
     width: max-content;
     max-width: calc(100vw - 32px);
