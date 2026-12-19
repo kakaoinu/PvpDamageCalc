@@ -120,7 +120,7 @@
             options: [["chowa", "陰陽調和"], ["yugo", "陰陽融合"], ["junou", "柔能制剛"], ["goju", "剛柔之道"], ["none", "合成スキルなし"]],
             hint: "陰陽調和：ミニペットスキルLv+2\n陰陽融合：ミニペットスキルLv+1\n柔能制剛：最終ダメージ+30%\n剛柔之道：最終ダメージ+50%\nミニペットスキルLvは、ヘヴィウェザーの効果に反映されます。" },
         { key: "heavyWeatherCount", label: "ヘヴィウェザー", type: "select", options: [[0, "なし"], [1, "1体"], [2, "2体"]],
-            hint: "ヘヴィウェザーを持つミニペットの数を選びます。1体ごとに次の効果が付きます。\n運負け：クリティカルダメージ+70%（スキルLv+1ごとに+10%）\n運勝ち：ダブルクリティカルダメージ+14%（スキルLv+1ごとに+2%）\n物理強打：強打ダメージ+35%（スキルLv+1ごとに+5%）" },
+            hint: "ヘヴィウェザーを持つミニペットの数を選びます。1体ごとに次の効果が付きます。\nクリティカル（運負け）：クリティカルダメージ+70%（スキルLv+1ごとに+10%）\nダブクリ（運勝ち）：ダブルクリティカルダメージ+14%（スキルLv+1ごとに+2%）\n物理強打：強打ダメージ+35%（スキルLv+1ごとに+5%）" },
         { key: "rampage", label: "魔力の暴走", type: "check",
             hint: "実ダメージの表は発動したときの値、期待値は発動率を踏まえた値です。" },
         { key: "bloodthirst", label: "血の渇き", type: "check",
@@ -130,7 +130,7 @@
         { key: "critSkill", label: "クリダメスキル", type: "percent",
             hint: presetHint("critSkill") + "\nスナイプはスキルLv100での上限値です（Lv50なら15%）。スナイプで攻撃するときだけオンにします。\nヒート・アンド・ムーブとフォーカシングアラウンドは加算されます（両方で50%）。" },
         { key: "doubleCritSkill", label: "ダブクリダメスキル", type: "percent",
-            hint: presetHint("doubleCritSkill") + "\nインサイト（メイド）：スキルレベル依存\n運勝ち（ダブルクリティカル）だけに加算されます。\nラッキーストライクはスキルLv90以上（発動率100%）の値です。発動率が低いときは、発動したときの値になります。" },
+            hint: presetHint("doubleCritSkill") + "\nインサイト（メイド）：スキルレベル依存\nダブクリ（運勝ち）だけに加算されます。\nラッキーストライクはスキルLv90以上（発動率100%）の値です。発動率が低いときは、発動したときの値になります。" },
     ];
     const YANG_LEVEL = { maxLevel: 9, perLevel: 10 };
     const DEFENSE_FIELDS = [
@@ -815,7 +815,7 @@
 
             const tags = [];
             if (best) tags.push("最大");
-            if (row.low - row.high > 1e-6) tags.push("運負けが上");
+            if (row.low - row.high > 1e-6) tags.push("クリティカルが上");
             return el("li", {}, [
                 el("span", { className: "bar-name" }, [row.label, ...tags.map((tag) => el("em", { textContent: tag }))]),
                 bar, values,
@@ -893,7 +893,7 @@
                 continue;
             }
             // 物理強打は運の影響を受けないので1行だけにする
-            const rows = columns.flatMap((c) => (c.build === "smash" ? [[true]] : [[true, "運勝ち"], [false, "運負け"]])
+            const rows = columns.flatMap((c) => (c.build === "smash" ? [[true]] : [[true, "ダブクリ（運勝ち）"], [false, "クリティカル（運負け）"]])
                 .map(([lucky, luck]) => ({ label: c.label, luck, calc: (d) => damage(c, d, lucky) })));
             const bad = renderResults(id, def.defense, rows, true);
             invalid = invalid || bad;
