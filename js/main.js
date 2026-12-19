@@ -64,6 +64,9 @@
                 { id: "ring", label: "滅亡指", value: 3, count: 2, finger: true },
                 { id: "enma", label: "炎魔", value: 5 },
             ]),
+            ...inSection("その他", [
+                { id: "warp", label: "時空の歪み", levels: { 1: 2, 2: 4, 3: 6, 4: 8, 5: 10 }, note: "Lv1につき2%（Lv5まで）" },
+            ]),
         ],
         defenseDown: [
             { id: "frontline", label: "フロントライン", value: 20 },
@@ -95,7 +98,7 @@
     };
     const presetName = (p) => p.label + (p.job ? `（${p.job}）` : "");
     const presetText = (p) => {
-        if (p.levels) return `${p.label}：レベルに応じて${Math.min(...Object.values(p.levels))}～${Math.max(...Object.values(p.levels))}%`;
+        if (p.levels) return `${p.label}：${p.note || `レベルに応じて${Math.min(...Object.values(p.levels))}～${Math.max(...Object.values(p.levels))}%`}`;
         if (p.crest) return `${p.label}：1枚につき${p.value}%（35と45を合わせて${CREST_MAX}枚まで）`;
         return `${presetName(p)}：${p.count ? `1つにつき${p.value}%（${p.count}つまで）` : `${p.value}%`}${p.note ? `（${p.note}）` : ""}`;
     };
