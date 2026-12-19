@@ -67,13 +67,13 @@
         return 3 * (final + (att.bloodthirst ? BLOODTHIRST_BONUS : 0)) * (1 + heavyWeatherBonus(att, "smash"));
     }
 
-    // 1ヒットの実ダメージ（魔力の暴走・シールド指は発動時の値）
+    // 1ヒットの実ダメージ（魔力の暴走は発動時の値。シールド指は期待値にだけ入れ、ここでは掛けない）
     function actualDamage(att, def, defense) {
         const r = Math.sqrt(beforeRoot(att, def, defense));
         const final = 1 + att.gloryFinal + PET_SKILLS[att.petSkill].final + (att.rampage ? RAMPAGE_BONUS : 0);
         const crit = critBonus(att, "crit");
         const doubleCrit = critBonus(att, "doubleCrit");
-        const white = (def.turningPoint ? TURNING_POINT : 1) * (def.shieldRing ? SHIELD_RING : 1);
+        const white = def.turningPoint ? TURNING_POINT : 1;
         const heavy = white * (def.battleWeight ? BATTLE_WEIGHT : 1);
         return {
             white: r * final * white,

@@ -42,8 +42,10 @@
         if (!table) {
             // プリセット比較：選んだプリセットの名前と、使う防御側を文で書く
             const picks = section.querySelector(".pick-list");
+            const sort = section.querySelector(".sort-now");
             const lines = picks
-                ? [[...picks.querySelectorAll("input:checked")].map((box) => text(box.closest("label"))).join("、") || "なし"]
+                ? [[...picks.querySelectorAll("input:checked")].map((box) => text(box.closest("label"))).join("、") || "なし",
+                    ...(sort ? [text(sort)] : [])]
                 : [...section.querySelectorAll("p")].map(text);
             return { title: text(section.querySelector("h2")), blocks: lines.map((line) => ({ type: "text", text: line })) };
         }
@@ -70,16 +72,19 @@
                     segments: [...li.querySelectorAll(".bar i")].map((i) => ({
                         low: i.classList.contains("low"), rate: parseFloat(i.style.width) / 100,
                     })),
-                    value: text(li.querySelector(".bar-values")),
+                    value: li.querySelector(".bar-values.split")
+                        ? [...li.querySelector(".bar-values").children].map(text).join(" / ")
+                        : text(li.querySelector(".bar-values")),
                 })),
             });
         }
-        const table = section.querySelector("table.results");
+        // 畳んである表は画像に入れない
+        const table = [...section.querySelectorAll("table.results")].find((t) => !t.closest("details:not([open])"));
         if (table) {
             const read = (cell) => {
                 const luck = cell.querySelector(".luck");
                 return {
-                    text: luck ? `${cell.firstChild.textContent} ${text(luck)}` : text(cell),
+                    text: luck ? `${cell.firstChild.textContent} ${text(luck)}` : text(cell).replace(/[▲▼]/g, "").trim(),
                     best: cell.classList.contains("best"),
                     chosen: cell.classList.contains("chosen"),
                 };

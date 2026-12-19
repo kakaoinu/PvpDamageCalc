@@ -147,7 +147,7 @@
         { key: "damageReduction", label: "被ダメージ減少", type: "percent", max: 100 },
         { key: "turningPoint", label: "転換点", type: "check" },
         { key: "shieldRing", label: "シールド指", type: "check",
-            hint: "実ダメージの表は発動したときの値、期待値は発動率を踏まえた値です。" },
+            hint: "期待値にだけ、発動率を踏まえて反映します。実ダメージの表には含みません。" },
         { key: "battleWeight", label: "戦場の重さ", type: "check" },
     ];
 
@@ -791,7 +791,8 @@
     // 指定した防御力での値を並べる棒グラフ。
     // rows: { label, high, low }。2つの値を1本に重ねて示す。
     // ヘヴィウェザー次第で運負け(low)が運勝ち(high)を上回るため、小さいほうを手前に描く。
-    function renderBars(id, rows, markBest = true) {
+    // split: 値を「クリティカル（運負け）」「ダブクリ（運勝ち）」の2列に分けて出す（見出し行と並べる）
+    function renderBars(id, rows, markBest = true, split = false) {
         const top = (r) => Math.max(r.low, r.high);
         const max = Math.max(0, ...rows.map(top).filter(Number.isFinite));
         const width = (n) => (max > 0 && n > 0 ? `${n / max * 100}%` : "0");
@@ -812,9 +813,12 @@
             }
 
             const texts = parts.map(([, value]) => formatDamage(value));
-            const values = el("span", { className: "bar-values" });
-            if (texts[0] !== texts[1]) values.append(texts[0], " 〜 ");
-            values.append(el("strong", { textContent: texts[1] }));
+            const values = el("span", { className: split ? "bar-values split" : "bar-values" });
+            if (split) values.append(el("span", { textContent: formatDamage(row.low) }), el("strong", { textContent: formatDamage(row.high) }));
+            else {
+                if (texts[0] !== texts[1]) values.append(texts[0], " 〜 ");
+                values.append(el("strong", { textContent: texts[1] }));
+            }
 
             const tags = [];
             if (best) tags.push("最大");
@@ -880,17 +884,74 @@
         return name ? `${title}（${name}）` : title;
     }
 
+    // 並べ替え（プリセット比較）。key: high / low = 期待値（ダブクリ / クリティカル）、ほかは実ダメージの種類
+    // dir: desc = 高い順 / asc = 低い順。key が空ならプリセット順
+    const SORT_LABELS = {
+        high: "ダブクリ（運勝ち）の期待値", low: "クリティカル（運負け）の期待値",
+        before: "√前白ダメ", ...Object.fromEntries(ACTUAL_ROWS),
+    };
+    function sortValue(c, def, key) {
+        let v;
+        if (key === "high" || key === "low") v = DamageCalc.expectedDamage(c.att, def, def.defense, key === "high")[c.build];
+        else if (key === "before") v = DamageCalc.beforeRoot(c.att, def, def.defense);
+        else v = DamageCalc.actualDamage(c.att, def, def.defense)[key];
+        return Number.isFinite(v) ? v : null;
+    }
+    // 計算できない（—）ものは向きに関係なく最後に回す。同じ値はもとの順のまま
+    function sortColumns(columns, def, sort) {
+        if (!sort || !sort.key) return columns;
+        const values = new Map(columns.map((c) => [c, sortValue(c, def, sort.key)]));
+        return [...columns].sort((x, y) => {
+            const a = values.get(x);
+            const b = values.get(y);
+            if (a === null || b === null) return (a === null) - (b === null);
+            return sort.dir === "asc" ? a - b : b - a;
+        });
+    }
+
+    // ▲▼の付いた並べ替えボタン。押すたびに 高い順 → 低い順 → 解除
+    function createSortButton(key, label, sort, onSort) {
+        const active = sort && sort.key === key;
+        const icon = el("span", { className: "sort-icon" }, [
+            el("i", { className: active && sort.dir === "asc" ? "on" : "", textContent: "▲" }),
+            el("i", { className: active && sort.dir === "desc" ? "on" : "", textContent: "▼" }),
+        ]);
+        const text = el("span", { className: "sort-label" }, [].concat(label));
+        const button = el("button", { type: "button", className: `sort-button${active ? " active" : ""}` }, [text, icon]);
+        button.dataset.sort = key;
+        button.setAttribute("aria-label", `${SORT_LABELS[key]}で並べ替え（${!active ? "高い順にする" : sort.dir === "desc" ? "低い順にする" : "並べ替えをやめる"}）`);
+        button.addEventListener("click", () => {
+            const host = button.closest("[id]").id;
+            onSort(!active ? { key, dir: "desc" } : sort.dir === "desc" ? { key, dir: "asc" } : { key: "", dir: "desc" });
+            // 描き直したあとも同じボタンにフォーカスを戻す
+            const again = document.querySelector(`#${host} [data-sort="${key}"]`);
+            if (again) again.focus();
+        });
+        return button;
+    }
+
     // 防御側A・Bそれぞれへの期待値（棒グラフと表）。columns: compareColumns() の形
-    function renderVersus(prefix, columns, empty) {
+    // onSort があるときは、棒グラフの上に▲▼付きの見出し行を出す
+    function renderVersus(prefix, allColumns, empty, sort, onSort) {
         let invalid = false;
         for (const [id, group] of [[`${prefix}-a`, "defA"], [`${prefix}-b`, "defB"]]) {
             const def = state[group];
             const damage = (c, d, lucky) => DamageCalc.expectedDamage(c.att, def, d, lucky)[c.build];
+            const columns = sortColumns(allColumns, def, sort);
             setDefenseLabel(`${id}-defense`, def.defense);
             document.getElementById(`${id}-defense`).parentNode.querySelector("h2").textContent = `${defenderTitle(group)}への期待値`;
             renderBars(`${id}-bars`, columns.map((c) => (
                 { label: c.label, high: damage(c, def.defense, true), low: damage(c, def.defense, false) }
-            )));
+            )), true, !!onSort);
+            const head = document.getElementById(`${id}-bars-head`);
+            if (head) {
+                head.hidden = !columns.length;
+                head.replaceChildren(
+                    el("span", { textContent: "攻撃側" }), el("span"),
+                    createSortButton("low", ["クリティカル", el("small", { textContent: "（運負け）" })], sort, onSort),
+                    createSortButton("high", ["ダブクリ", el("small", { textContent: "（運勝ち）" })], sort, onSort),
+                );
+            }
             if (!columns.length) {
                 document.getElementById(id).replaceChildren(el("p", { className: "note", textContent: empty }));
                 continue;
@@ -904,12 +965,89 @@
         return invalid;
     }
 
+    // 攻撃の種類を列にするとき（byRow）の、2行に分けた見出し
+    const SHORT_HEADS = {
+        before: ["√前", "白ダメ"], white: ["白", "ダメージ"], crit: ["クリ", "ティカル"], pureCrit: ["純粋", "クリ"],
+        doubleCrit: ["ダブ", "クリ"], pureDoubleCrit: ["純粋", "ダブクリ"], smash: ["物理", "強打"],
+    };
+
+    // 実ダメージ（指定した防御力）。種類ごとに最大の値を強調する
+    // 既定は 行 = 攻撃の種類、列 = 攻撃側。byRow のときは 行 = 攻撃側、列 = 攻撃の種類（列の見出しで並べ替えられる）
+    function renderActualVersus(prefix, allColumns, { byRow = false, sort = null, onSort = null, empty = "" } = {}) {
+        let invalid = false;
+        const kinds = [["before", "√前白ダメ"], ...ACTUAL_ROWS];
+        for (const [id, group] of [[`${prefix}-a-actual`, "defA"], [`${prefix}-b-actual`, "defB"]]) {
+            const def = state[group];
+            setDefenseLabel(`${id}-defense`, def.defense);
+            document.getElementById(`${id}-defense`).parentNode.querySelector("h2").textContent = `${defenderTitle(group)}への実ダメージ`;
+            const columns = sortColumns(allColumns, def, sort);
+            if (!columns.length) {
+                document.getElementById(id).replaceChildren(el("p", { className: "note", textContent: empty }));
+                continue;
+            }
+            const results = columns.map((c) => ({ before: DamageCalc.beforeRoot(c.att, def, def.defense), ...DamageCalc.actualDamage(c.att, def, def.defense) }));
+            const best = Object.fromEntries(kinds.map(([key]) => [key, Math.max(...results.map((r) => r[key]).filter(Number.isFinite))]));
+            const cell = (r, key) => {
+                const v = results[r][key];
+                if (!Number.isFinite(v)) invalid = true;
+                return el("td", { className: key !== "before" && v > 0 && v === best[key] ? "best" : "", textContent: formatDamage(v) });
+            };
+            const table = byRow
+                ? el("table", { className: "results" }, [
+                    el("thead", {}, [el("tr", {}, [
+                        el("th", { scope: "col", textContent: "攻撃側" }),
+                        ...kinds.map(([key, label]) => {
+                            // 半分の幅に収まるよう、見出しは2行に分ける
+                            const lines = (SHORT_HEADS[key] || [label]).map((t) => el("span", { textContent: t }));
+                            return el("th", { scope: "col" }, [onSort ? createSortButton(key, lines, sort, onSort) : el("span", { className: "sort-label" }, lines)]);
+                        }),
+                    ])]),
+                    el("tbody", {}, columns.map((c, r) => el("tr", {}, [
+                        c.lines
+                            ? el("th", { scope: "row", className: "two-line" }, [el("span", { textContent: c.lines[0] }), el("small", { textContent: ` ${c.lines[1]}` })])
+                            : el("th", { scope: "row", textContent: c.label }),
+                        ...kinds.map(([key]) => cell(r, key)),
+                    ]))),
+                ])
+                : el("table", { className: "results" }, [
+                    el("thead", {}, [el("tr", {}, [
+                        el("th", { scope: "col", textContent: "攻撃の種類" }),
+                        ...columns.map((c) => el("th", { scope: "col", textContent: c.label })),
+                    ])]),
+                    el("tbody", {}, kinds.map(([key, label]) => el("tr", {}, [
+                        el("th", { scope: "row", textContent: label }),
+                        ...columns.map((c, r) => cell(r, key)),
+                    ]))),
+                ]);
+            document.getElementById(id).replaceChildren(table);
+        }
+        return invalid;
+    }
+
     function updateCompare() {
-        return renderVersus("compare", compareColumns());
+        const columns = compareColumns();
+        const bad = renderVersus("compare", columns);
+        return renderActualVersus("compare", columns) || bad;
     }
 
     // プリセット比較：選んだプリセットの型比較①〜④を、今の防御側A・Bに当てて並べる。
     // 選択は名前の配列で別に保存する（"" は今の入力）
+    const SORT_KEY = "pvpDamageCalc.presetSort.v1";
+    let presetSort = (() => {
+        const saved = readStorage(SORT_KEY);
+        if (typeof saved === "string" && SORT_LABELS[saved]) return { key: saved, dir: "desc" }; // 以前は高い順だけだった
+        if (saved && SORT_LABELS[saved.key] && ["asc", "desc"].includes(saved.dir)) return { key: saved.key, dir: saved.dir };
+        return { key: "", dir: "desc" };
+    })();
+    function setPresetSort(sort) {
+        presetSort = sort;
+        try { localStorage.setItem(SORT_KEY, JSON.stringify(presetSort)); } catch (e) { /* 保存できなくても並べ替えは続ける */ }
+        update();
+    }
+    const sortText = () => (presetSort.key
+        ? `並び順：${SORT_LABELS[presetSort.key]}が${presetSort.dir === "desc" ? "高い" : "低い"}順`
+        : "並び順：プリセット順");
+
     let picked = (() => {
         const saved = readStorage(PICK_KEY);
         return Array.isArray(saved) ? saved.filter((n) => typeof n === "string") : [""];
@@ -931,7 +1069,7 @@
             box.addEventListener("change", () => setPicked(name, box.checked));
             return el("li", {}, [el("label", {}, [box, el("span", { textContent: label })])]);
         }));
-        const parts = [list];
+        const parts = [el("p", { className: "note sort-state" }, [el("span", { className: "sort-now", textContent: sortText() }), "（期待値と実ダメージの見出しの▲▼で並べ替えられます）"]), list];
         if (entries.length === 1) {
             parts.push(el("p", { className: "note", textContent: "保存したプリセットはまだありません。「プリセット」で今の入力に名前を付けて保存すると、ここに並びます。" }));
         }
@@ -949,9 +1087,11 @@
         );
         const columns = pickEntries().filter((e) => picked.includes(e.name)).flatMap((entry) => {
             const source = entry.source();
-            return compareColumns(source).map((c) => ({ ...c, label: `${entry.label} ${c.label}` }));
+            return compareColumns(source).map((c) => ({ ...c, label: `${entry.label} ${c.label}`, lines: [entry.label, c.label] }));
         });
-        return renderVersus("preset", columns, "「比べるプリセット」で、比べたいものを選んでください。");
+        const empty = "「比べるプリセット」で、比べたいものを選んでください。";
+        const bad = renderVersus("preset", columns, empty, presetSort, setPresetSort);
+        return renderActualVersus("preset", columns, { byRow: true, sort: presetSort, onSort: setPresetSort, empty }) || bad;
     }
 
     function renderCompareAttackers() {

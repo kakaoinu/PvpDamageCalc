@@ -44,7 +44,7 @@
                 </section>
                 <section>
                     <h2>実ダメージ</h2>
-                    <p class="note">魔力の暴走とシールド指は、発動したときの値です。</p>
+                    <p class="note">魔力の暴走は、発動したときの値です。シールド指は含みません（期待値にだけ反映）。</p>
                     <div id="detail-actual" class="scroll" tabindex="0"></div>
                 </section>
                 <section>
@@ -83,6 +83,22 @@
                     <ul id="compare-b-bars" class="bars"></ul>
                     <div id="compare-b" class="scroll" tabindex="0"></div>
                 </section>
+                <section>
+                    <div class="summary-head">
+                        <h2>防御側Aへの実ダメージ</h2>
+                        <span id="compare-a-actual-defense" class="defense"></span>
+                    </div>
+                    <p class="note">1ヒットの値です。魔力の暴走は発動したとき、シールド指は含みません。</p>
+                    <div id="compare-a-actual" class="scroll" tabindex="0"></div>
+                </section>
+                <section>
+                    <div class="summary-head">
+                        <h2>防御側Bへの実ダメージ</h2>
+                        <span id="compare-b-actual-defense" class="defense"></span>
+                    </div>
+                    <p class="note">1ヒットの値です。魔力の暴走は発動したとき、シールド指は含みません。</p>
+                    <div id="compare-b-actual" class="scroll" tabindex="0"></div>
+                </section>
             </div>
         </div>
 
@@ -98,8 +114,12 @@
                         <span id="preset-a-defense" class="defense"></span>
                         <p class="legend"><span class="key low"></span>クリティカル（運負け）<span class="key high"></span>ダブクリ（運勝ち）</p>
                     </div>
-                    <ul id="preset-a-bars" class="bars"></ul>
-                    <div id="preset-a" class="scroll" tabindex="0"></div>
+                    <div id="preset-a-bars-head" class="bars-head"></div>
+                    <ul id="preset-a-bars" class="bars split"></ul>
+                    <details class="fold">
+                        <summary>防御力ごとの表</summary>
+                        <div id="preset-a" class="scroll" tabindex="0"></div>
+                    </details>
                 </section>
                 <section class="summary">
                     <div class="summary-head">
@@ -107,8 +127,28 @@
                         <span id="preset-b-defense" class="defense"></span>
                         <p class="legend"><span class="key low"></span>クリティカル（運負け）<span class="key high"></span>ダブクリ（運勝ち）</p>
                     </div>
-                    <ul id="preset-b-bars" class="bars"></ul>
-                    <div id="preset-b" class="scroll" tabindex="0"></div>
+                    <div id="preset-b-bars-head" class="bars-head"></div>
+                    <ul id="preset-b-bars" class="bars split"></ul>
+                    <details class="fold">
+                        <summary>防御力ごとの表</summary>
+                        <div id="preset-b" class="scroll" tabindex="0"></div>
+                    </details>
+                </section>
+                <section>
+                    <div class="summary-head">
+                        <h2>防御側Aへの実ダメージ</h2>
+                        <span id="preset-a-actual-defense" class="defense"></span>
+                    </div>
+                    <p class="note">1ヒットの値です。魔力の暴走は発動したとき、シールド指は含みません。</p>
+                    <div id="preset-a-actual" class="scroll" tabindex="0"></div>
+                </section>
+                <section>
+                    <div class="summary-head">
+                        <h2>防御側Bへの実ダメージ</h2>
+                        <span id="preset-b-actual-defense" class="defense"></span>
+                    </div>
+                    <p class="note">1ヒットの値です。魔力の暴走は発動したとき、シールド指は含みません。</p>
+                    <div id="preset-b-actual" class="scroll" tabindex="0"></div>
                 </section>
             </div>
         </div>
