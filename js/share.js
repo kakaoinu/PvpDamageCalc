@@ -84,7 +84,8 @@
             const read = (cell) => {
                 const luck = cell.querySelector(".luck");
                 return {
-                    text: luck ? `${cell.firstChild.textContent} ${text(luck)}` : text(cell).replace(/[▲▼]/g, "").trim(),
+                    // 画像では「ダブクリ（運勝ち）」を「ダブクリ」に縮め、表の文字を大きく保つ
+                    text: luck ? `${cell.firstChild.textContent} ${text(luck).replace(/（[^）]*）/, "")}` : text(cell).replace(/[▲▼]/g, "").trim(),
                     best: cell.classList.contains("best"),
                     chosen: cell.classList.contains("chosen"),
                 };
@@ -207,11 +208,23 @@
         function drawSection(section, x, y, width) {
             const left = x + INNER;
             const inner = width - INNER * 2;
+            const edge = x + width - INNER;
             let cursor = y + 34;
-            const titleWidth = put(section.title, left, cursor, { size: 19, weight: 700, font: TITLE_FONT });
-            if (section.sub) put(section.sub, left + titleWidth + 14, cursor, { weight: 600, fill: color.gold });
+            let headEnd = left + put(section.title, left, cursor, { size: 19, weight: 700, font: TITLE_FONT });
+            // 見出しの横に入らなければ、次の行に回す
+            if (section.sub) {
+                const w = measure(section.sub, 15, 600);
+                if (headEnd + 14 + w > edge) {
+                    cursor += 26;
+                    headEnd = left;
+                } else headEnd += 14;
+                put(section.sub, headEnd, cursor, { weight: 600, fill: color.gold });
+                headEnd += w;
+            }
             if (section.legend) {
-                let right = x + width - INNER;
+                const legendWidth = section.legend.reduce((sum, label) => sum + measure(label, 13) + 32, 0);
+                if (headEnd + 16 + legendWidth > edge) cursor += 24;
+                let right = edge;
                 [...section.legend].reverse().forEach((label, i) => {
                     right -= put(label, right, cursor, { size: 13, fill: color.muted, align: "right" }) + 18;
                     ctx.fillStyle = i === 0 ? color.high : color.low;
@@ -248,7 +261,16 @@
             return bottom + GAP;
         }
 
-        return { put, drawRow };
+        // 結果の囲みを2つずつ（防御側A｜B）並べる
+        function drawPairs(sections, y) {
+            for (let i = 0; i < sections.length; i += 2) {
+                const pair = sections.slice(i, i + 2);
+                y = drawRow(pair, pair.map(() => 1), y);
+            }
+            return y;
+        }
+
+        return { put, drawRow, drawPairs };
     }
 
     async function createImage() {
@@ -288,7 +310,7 @@
         let y = 88;
         const compare = panel.classList.contains("stacked");
         y = painter.drawRow(inputs, compare ? [3, 2] : [1, 1], y);
-        if (compare) y = painter.drawRow(outputs, outputs.map(() => 1), y);
+        if (compare) y = painter.drawPairs(outputs, y);
         else for (const output of outputs) y = painter.drawRow([output], [1], y);
         for (const line of document.querySelectorAll("footer p")) {
             painter.put(text(line), WIDTH / 2, y + 8, { size: 13, fill: color.muted, align: "center" });
