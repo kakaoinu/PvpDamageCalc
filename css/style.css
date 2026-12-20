@@ -212,12 +212,13 @@ button.open-presets {
     min-height: 0;
     width: 24px;
     height: 24px;
-    margin-left: 8px;
+    margin-left: 4px;
     padding: 0;
     border-radius: 4px;
     line-height: 1;
     vertical-align: middle;
 }
+.panel:not(.stacked) .inputs th { padding-right: 4px; }
 .preset-box { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
 .preset-section { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; flex: 1 0 100%; min-width: 0; }
 .preset-section + .preset-section { margin-top: 6px; }

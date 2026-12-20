@@ -68,6 +68,14 @@
                 { id: "warp", label: "時空の歪み", levels: { 1: 2, 2: 4, 3: 6, 4: 8, 5: 10 }, note: "Lv1につき2%（Lv5まで）" },
             ]),
         ],
+        humanResist: [
+            ...inSection("アイテム", [
+                { id: "creature", label: "人間型ダメージ抵抗クリーチャー", value: 100 },
+            ]),
+            ...inSection("装備", [
+                { id: "scorchHelm", label: "灼熱変換頭", value: 20 },
+            ]),
+        ],
         defenseDown: [
             { id: "frontline", label: "フロントライン", value: 20 },
             { id: "ring", label: "緩和の指輪", value: 5, count: 2, finger: true },
@@ -139,7 +147,7 @@
     const DEFENSE_FIELDS = [
         { key: "defense", label: "防御力", type: "number" },
         { key: "pvpDefense", label: "PVP防御力", type: "percent", hint: presetHint("pvpDefense") },
-        { key: "humanResist", label: "人間型ダメージ抵抗", type: "percent" },
+        { key: "humanResist", label: "人間型ダメージ抵抗", type: "percent", hint: presetHint("humanResist") },
         { key: "yangDefense", label: "陽ペット対人間型防御", type: "level", ...YANG_LEVEL,
             hint: `1体分の値です。Lv1につき${YANG_LEVEL.perLevel}%です（Lv${YANG_LEVEL.maxLevel}まで）。` },
         { key: "yangTwin", label: "陽ツイン", type: "check",
@@ -244,7 +252,7 @@
         return Object.assign({
             name: "", defense: 1000000, pvpDefense: 0, humanResist: 1.2, yangDefense: 0.8, yangTwin: false,
             damageReduction: 0, turningPoint: true, shieldRing: true, battleWeight: true,
-            picks: {},
+            picks: { humanResist: { creature: 1, scorchHelm: 1 } },
         }, values);
     }
     function defaults() {
@@ -326,7 +334,9 @@
         const picks = {};
         for (const key of Object.keys(PRESETS)) {
             if (!(key in values)) continue;
-            const found = saved.picks ? saved.picks[key] : values[key] === base[key] && base.picks[key];
+            // 人間型ダメージ抵抗のボタンがなかった頃の保存値は、初期値の120%のままならボタンの分として読む
+            const known = saved.picks && (key !== "humanResist" || key in saved.picks);
+            const found = known ? saved.picks[key] : values[key] === base[key] && base.picks[key];
             if (!found || typeof found !== "object") continue;
             const source = { ...found };
             for (const [old, ids] of Object.entries(LEGACY_PICKS)) {
