@@ -119,6 +119,9 @@
     //       level = レベルを−/＋で選び、perLevel(%)を掛けた小数で保持
     //       select = options の [値, 表示名] から選ぶ
     // hint: 項目名にカーソルを合わせたときに出す説明
+    // 循環5段：使用したスキルのCP30につき最終ダメージ+1%（最大50%）
+    const CYCLE_MAX = 50;
+    const CYCLE_OPTIONS = Array.from({ length: CYCLE_MAX + 1 }, (_, n) => [n, `${n}%`]);
     const ATTACK_FIELDS = [
         { key: "maxDamage", label: "最大表記ダメージ", type: "number", step: 10000 },
         { key: "pvpAttack", label: "PVP攻撃力", type: "percent", hint: presetHint("pvpAttack") },
@@ -127,6 +130,8 @@
             hint: presetHint("defenseDown") },
         { key: "gloryFinal", label: "最終ダメージ", type: "percent",
             hint: presetHint("gloryFinal") },
+        { key: "cycleFinal", label: "循環の最終ダメージ", type: "select", options: CYCLE_OPTIONS,
+            hint: "循環5段の型（致命減循環5段・致命減強打循環5段）を選んだときだけ掛かります。\n使用したスキルのCP30につき最終ダメージ+1%です（最大50%、CP1500以上で50%）。\n「物理ダメージ」タブでは、期待値の循環5段の行にだけ反映します（実ダメージの表には含みません）。" },
         { key: "petSkill", label: "ミニペット合成スキル", type: "select",
             options: [["chowa", "陰陽調和"], ["yugo", "陰陽融合"], ["junou", "柔能制剛"], ["goju", "剛柔之道"], ["none", "合成スキルなし"]],
             hint: "陰陽調和：ミニペットスキルLv+2\n陰陽融合：ミニペットスキルLv+1\n柔能制剛：最終ダメージ+30%\n剛柔之道：最終ダメージ+50%\nミニペットスキルLvは、ヘヴィウェザーの効果に反映されます。" },
@@ -197,11 +202,13 @@
 
     // 比較タブで選べる型。id は expectedDamage の結果の名前と同じ。unused は計算に影響しない入力欄。
     const BUILDS = [
-        { id: "other", label: "致命減その他", unused: ["bloodthirst"] },
-        { id: "pure5", label: "致命減純粋5段", unused: ["bloodthirst"] },
-        { id: "pure1", label: "致命減純粋1段", unused: ["bloodthirst"] },
-        { id: "smash", label: "致命減物理強打", unused: ["cruel", "critSkill", "doubleCritSkill"] },
-        { id: "ogre", label: "オーガ", unused: ["bloodthirst"] },
+        { id: "other", label: "致命減その他", unused: ["bloodthirst", "cycleFinal"] },
+        { id: "pure5", label: "致命減純粋5段", unused: ["bloodthirst", "cycleFinal"] },
+        { id: "pure1", label: "致命減純粋1段", unused: ["bloodthirst", "cycleFinal"] },
+        { id: "cycle5", label: "致命減循環5段", unused: ["bloodthirst"], cycle: true },
+        { id: "smash", label: "致命減物理強打", unused: ["cruel", "critSkill", "doubleCritSkill", "cycleFinal"] },
+        { id: "smashCycle5", label: "致命減強打循環5段", unused: ["cruel", "critSkill", "doubleCritSkill"], cycle: true },
+        { id: "ogre", label: "オーガ", unused: ["bloodthirst", "cycleFinal"] },
     ];
     const BUILD_FIELD = {
         key: "build", label: "型", type: "select",
@@ -225,7 +232,10 @@
         return SLOTS.map(({ group, mark }) => {
             const build = BUILDS.find((b) => b.id === source[group].build);
             const name = source[group].name.trim();
-            return { group, mark, build: build.id, label: `${mark} ${name || build.label}`, unused: build.unused, att: source[group] };
+            // 循環5段は、選んだ最終ダメージを最終ダメージに足しておく（期待値・実ダメージの両方に掛かる）
+            const values = source[group];
+            const att = build.cycle ? { ...values, gloryFinal: values.gloryFinal + values.cycleFinal / 100, cycleFinal: 0 } : values;
+            return { group, mark, build: build.id, label: `${mark} ${name || build.label}`, unused: build.unused, att };
         });
     }
 
@@ -234,8 +244,8 @@
         ["doubleCrit", "ダブクリ"], ["pureDoubleCrit", "純粋ダブクリ"], ["smash", "物理強打"],
     ];
     const EXPECTED_ROWS = [
-        ["other", "致命減その他"], ["pure5", "致命減純粋5段"], ["pure1", "致命減純粋1段"],
-        ["smash", "物理強打"], ["ogre", "オーガ"],
+        ["other", "致命減その他"], ["pure5", "致命減純粋5段"], ["pure1", "致命減純粋1段"], ["cycle5", "致命減循環5段"],
+        ["smash", "物理強打"], ["smashCycle5", "強打循環5段"], ["ogre", "オーガ"],
     ];
 
     const BADGES = { pvpBadge: 1, mb: 1 };
@@ -244,7 +254,7 @@
     function attacker(values) {
         return Object.assign({
             maxDamage: 400000, pvpAttack: 0, humanDamage: 3, defenseDown: 0.25,
-            name: "", gloryFinal: 0, petSkill: "none", heavyWeatherCount: 0, rampage: false, bloodthirst: false, cruel: false, critSkill: 0, doubleCritSkill: 0,
+            name: "", gloryFinal: 0, cycleFinal: CYCLE_MAX, petSkill: "none", heavyWeatherCount: 0, rampage: false, bloodthirst: false, cruel: false, critSkill: 0, doubleCritSkill: 0,
             picks: { defenseDown: { frontline: 1, ring: 1 } },
         }, values);
     }
@@ -967,7 +977,7 @@
                 continue;
             }
             // 物理強打は運の影響を受けないので1行だけにする
-            const rows = columns.flatMap((c) => (c.build === "smash" ? [[true]] : [[true, "ダブクリ（運勝ち）"], [false, "クリティカル（運負け）"]])
+            const rows = columns.flatMap((c) => (c.build === "smash" || c.build === "smashCycle5" ? [[true]] : [[true, "ダブクリ（運勝ち）"], [false, "クリティカル（運負け）"]])
                 .map(([lucky, luck]) => ({ label: c.label, luck, calc: (d) => damage(c, d, lucky) })));
             const bad = renderResults(id, def.defense, rows, true);
             invalid = invalid || bad;

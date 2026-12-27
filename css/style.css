@@ -203,6 +203,8 @@ select {
     font: inherit;
 }
 .stacked select { width: 8.2em; padding-inline: 4px 0; }
+/* 型の名前は長いものがあるので、少し小さい字で収める */
+.stacked .inputs thead select { font-size: 0.86rem; width: 10.3em; }
 input[type="text"]:hover, select:hover { border-color: var(--gold); }
 
 /* ボタンで数値を入れる行 */

@@ -42,9 +42,10 @@
     const MAGIC_RAMPAGE_EXPECTED = 1.15; // 魔力の暴走：発動率を踏まえた倍率
 
     // 平方根を取る前の白ダメージ。
-    // PVP防御力が高すぎて攻撃側の値が0以下になると式が成り立たないため NaN を返す。
+    // 攻撃要素にはPVP防御力を入れない（PVP防御力は防御要素の側だけに掛かる）。
+    // 攻撃側の値が0以下になると式が成り立たないため NaN を返す。
     function beforeRoot(att, def, defense) {
-        const attack = att.maxDamage * (1 + att.pvpAttack - def.pvpDefense) * (1 + att.humanDamage);
+        const attack = att.maxDamage * (1 + att.pvpAttack) * (1 + att.humanDamage);
         if (!(attack > 0)) return NaN;
         const guard = defense * (1 + def.pvpDefense) * (1 + def.yangDefense * (def.yangTwin ? 2 : 1))
             * (1 + def.pvpDefense + def.humanResist) * (1 - att.defenseDown);
@@ -86,18 +87,22 @@
     }
 
     // 期待値。lucky: true = 運勝ち（ダブクリ4倍） / false = 運負け（クリ2倍）
+    // cycle5・smashCycle5（循環5段）は、att.cycleFinal（%）を最終ダメージに加える
     function expectedDamage(att, def, defense, lucky) {
         const r = Math.sqrt(beforeRoot(att, def, defense));
         const final = 1 + att.gloryFinal + PET_SKILLS[att.petSkill].final + (att.rampage ? RAMPAGE_BONUS * RAMPAGE_RATE : 0);
         const crit = critBonus(att, lucky ? "doubleCrit" : "crit");
         const mult = lucky ? 4 : 2;
+        const cycle = (att.cycleFinal || 0) / 100;
         const common = (def.turningPoint ? TURNING_POINT : 1) * (def.shieldRing ? SHIELD_RING_EXPECTED : 1);
         const heavy = common * (def.battleWeight ? BATTLE_WEIGHT : 1);
         return {
             other: r * mult * final * crit * heavy,
             pure5: r * mult * (final + PURE5_EXPECTED) * crit * heavy,
             pure1: r * mult * (final + PURE1_EXPECTED) * crit * heavy,
+            cycle5: r * mult * (final + cycle) * crit * heavy,
             smash: r * smashFactor(att, final) * heavy,
+            smashCycle5: r * smashFactor(att, final + cycle) * heavy,
             ogre: r * final * (OGRE_NORMAL_RATE + OGRE_CRIT_RATE * mult * crit)
                 * common * (def.battleWeight ? BATTLE_WEIGHT_OGRE : 1),
         };
