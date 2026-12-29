@@ -136,7 +136,7 @@
             options: [["chowa", "陰陽調和"], ["yugo", "陰陽融合"], ["junou", "柔能制剛"], ["goju", "剛柔之道"], ["none", "合成スキルなし"]],
             hint: "陰陽調和：ミニペットスキルLv+2\n陰陽融合：ミニペットスキルLv+1\n柔能制剛：最終ダメージ+30%\n剛柔之道：最終ダメージ+50%\nミニペットスキルLvは、ヘヴィウェザーの効果に反映されます。" },
         { key: "heavyWeatherCount", label: "ヘヴィウェザー", type: "select", options: [[0, "なし"], [1, "1体"], [2, "2体"]],
-            hint: "ヘヴィウェザーを持つミニペットの数を選びます。1体ごとに次の効果が付きます。\nクリティカル（運負け）：クリティカルダメージ+70%（スキルLv+1ごとに+10%）\nダブクリ（運勝ち）：ダブルクリティカルダメージ+14%（スキルLv+1ごとに+2%）\n物理強打：強打ダメージ+35%（スキルLv+1ごとに+5%）" },
+            hint: "ヘヴィウェザーを持つミニペットの数を選びます。1体ごとに次の効果が付きます。\nクリティカル（運負け）：クリティカルダメージ+70%（スキルLv+1ごとに+10%）\nダブクリ（運勝ち）：ダブルクリティカルダメージ+14%（スキルLv+1ごとに+2%）\n物理強打には掛かりません。" },
         { key: "rampage", label: "魔力の暴走", type: "check",
             hint: "実ダメージの表は発動したときの値、期待値は発動率を踏まえた値です。" },
         { key: "bloodthirst", label: "血の渇き", type: "check",
@@ -206,8 +206,8 @@
         { id: "pure5", label: "致命減純粋5段", unused: ["bloodthirst", "cycleFinal"] },
         { id: "pure1", label: "致命減純粋1段", unused: ["bloodthirst", "cycleFinal"] },
         { id: "cycle5", label: "致命減循環5段", unused: ["bloodthirst"], cycle: true },
-        { id: "smash", label: "致命減物理強打", unused: ["cruel", "critSkill", "doubleCritSkill", "cycleFinal"] },
-        { id: "smashCycle5", label: "致命減強打循環5段", unused: ["cruel", "critSkill", "doubleCritSkill"], cycle: true },
+        { id: "smash", label: "致命減物理強打", unused: ["cruel", "critSkill", "doubleCritSkill", "heavyWeatherCount", "cycleFinal"] },
+        { id: "smashCycle5", label: "致命減強打循環5段", unused: ["cruel", "critSkill", "doubleCritSkill", "heavyWeatherCount"], cycle: true },
         { id: "ogre", label: "オーガ", unused: ["bloodthirst", "cycleFinal"] },
     ];
     const BUILD_FIELD = {

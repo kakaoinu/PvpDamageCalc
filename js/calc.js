@@ -26,11 +26,11 @@
         junou: { final: 0.3, level: 0 },   // 柔能制剛
         goju: { final: 0.5, level: 0 },    // 剛柔之道
     };
-    // ヘヴィウェザー（1体ごとの加算）。perLevel: ミニペットスキルLv+1ごとの上昇
+    // ヘヴィウェザー（1体ごとの加算）。perLevel: ミニペットスキルLv+1ごとの上昇。
+    // 物理強打には掛からない（ゲーム内で確認済み）
     const HEAVY_WEATHER = {
         crit: { base: 0.7, perLevel: 0.1 },         // クリティカル（運負け）
         doubleCrit: { base: 0.14, perLevel: 0.02 }, // ダブルクリティカル（運勝ち）
-        smash: { base: 0.35, perLevel: 0.05 },      // 物理強打
     };
 
     // ここから魔法
@@ -65,7 +65,7 @@
 
     // 物理強打の倍率部分。final: 1 + 最終ダメージの加算
     function smashFactor(att, final) {
-        return 3 * (final + (att.bloodthirst ? BLOODTHIRST_BONUS : 0)) * (1 + heavyWeatherBonus(att, "smash"));
+        return 3 * (final + (att.bloodthirst ? BLOODTHIRST_BONUS : 0));
     }
 
     // 1ヒットの実ダメージ（魔力の暴走は発動時の値。シールド指は期待値にだけ入れ、ここでは掛けない）
