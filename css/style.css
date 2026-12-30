@@ -268,6 +268,22 @@ button.column-grip {
     touch-action: none;
 }
 button.column-grip:hover, button.column-grip:focus-visible { color: var(--gold); }
+/* 列の追加・削除（型比較） */
+.column-actions { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; position: sticky; left: 0; }
+.column-actions .note { margin: 0; }
+/* 列が多いと横にスクロールするので、項目名の列は左に留めておく */
+#compare-att .inputs :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background: var(--panel-solid); }
+button.column-remove {
+    flex: none;
+    min-height: 0;
+    padding: 0 3px;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font-size: 1.05rem;
+    line-height: 1;
+}
+button.column-remove:hover, button.column-remove:focus-visible { color: var(--red); }
 .inputs .drag-from { opacity: 0.45; }
 .inputs .drag-to { background: rgba(212, 175, 55, 0.14); box-shadow: inset 2px 0 0 var(--gold), inset -2px 0 0 var(--gold); }
 

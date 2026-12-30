@@ -136,7 +136,7 @@
             options: [["chowa", "陰陽調和"], ["yugo", "陰陽融合"], ["junou", "柔能制剛"], ["goju", "剛柔之道"], ["none", "合成スキルなし"]],
             hint: "陰陽調和：ミニペットスキルLv+2\n陰陽融合：ミニペットスキルLv+1\n柔能制剛：最終ダメージ+30%\n剛柔之道：最終ダメージ+50%\nミニペットスキルLvは、ヘヴィウェザーの効果に反映されます。" },
         { key: "heavyWeatherCount", label: "ヘヴィウェザー", type: "select", options: [[0, "なし"], [1, "1体"], [2, "2体"]],
-            hint: "ヘヴィウェザーを持つミニペットの数を選びます。1体ごとに次の効果が付きます。\nクリティカル（運負け）：クリティカルダメージ+70%（スキルLv+1ごとに+10%）\nダブクリ（運勝ち）：ダブルクリティカルダメージ+14%（スキルLv+1ごとに+2%）\n物理強打には掛かりません。" },
+            hint: "ヘヴィウェザーを持つミニペットの数を選びます。1体ごとに次の効果が付きます。\nクリティカル（運負け）：クリティカルダメージ+70%（スキルLv+1ごとに+10%）\nダブクリ（運勝ち）：ダブルクリティカルダメージ+14%（スキルLv+1ごとに+2%）\n2026/12/30時点で強打には効果がないことを確認" },
         { key: "rampage", label: "魔力の暴走", type: "check",
             hint: "実ダメージの表は発動したときの値、期待値は発動率を踏まえた値です。" },
         { key: "bloodthirst", label: "血の渇き", type: "check",
@@ -217,19 +217,18 @@
     const SELECT_OPTIONS = Object.fromEntries(
         [BUILD_FIELD, ...ATTACK_FIELDS].filter((f) => f.type === "select").map((f) => [f.key, f.options]));
 
-    // 比較タブの4列。同じ型を並べても見分けられるよう番号を付ける。
-    // legacy: 型が固定だった頃の保存名
-    const SLOTS = [
-        { group: "slot1", mark: "①", legacy: "other" },
-        { group: "slot2", mark: "②", legacy: "pure5" },
-        { group: "slot3", mark: "③", legacy: "smash" },
-        { group: "slot4", mark: "④", legacy: "ogre" },
-    ];
-    const LEGACY_GROUPS = Object.fromEntries(SLOTS.map((s) => [s.group, s.legacy]));
+    // 比較タブの列。slot1, slot2, … の slotCount 個。同じ型を並べても見分けられるよう番号を付ける。
+    const SLOT_DEFAULT = 4;
+    const SLOT_MAX = 10;
+    const MARKS = "①②③④⑤⑥⑦⑧⑨⑩";
+    const slotGroups = (source = state) => Array.from({ length: source.slotCount || SLOT_DEFAULT }, (_, i) => `slot${i + 1}`);
+    // 型が固定だった頃の保存名
+    const LEGACY_GROUPS = { slot1: "other", slot2: "pure5", slot3: "smash", slot4: "ogre" };
 
     // source: 入力一式（プリセット比較では、保存したプリセットの入力を渡す）
     function compareColumns(source = state) {
-        return SLOTS.map(({ group, mark }) => {
+        return slotGroups(source).map((group, i) => {
+            const mark = MARKS[i];
             const build = BUILDS.find((b) => b.id === source[group].build);
             const name = source[group].name.trim();
             // 循環5段は、選んだ最終ダメージを最終ダメージに足しておく（期待値・実ダメージの両方に掛かる）
@@ -269,6 +268,7 @@
         const ringOnly = { defenseDown: { ring: 1 } };
         return {
             tab: "detail",
+            slotCount: SLOT_DEFAULT,
             detailAtt: attacker({ defenseDown: 0.05, petSkill: "goju", bloodthirst: true, picks: { ...ringOnly } }),
             detailDef: defender(),
             slot1: attacker({ build: "other" }),
@@ -296,7 +296,7 @@
     // 数値は0、スイッチとボタンはオフにする。型の選択と、魔法の「属性補正を30%に固定」は計算方法の設定なので残す
     function clearState() {
         for (const [group, values] of Object.entries(state)) {
-            if (group === "tab") continue;
+            if (group === "tab" || group === "slotCount") continue;
             for (const [key, value] of Object.entries(values)) {
                 if (key === "picks") values.picks = {};
                 else if (key === "petSkill") values.petSkill = "none";
@@ -380,9 +380,17 @@
         const base = defaults();
         if (!saved || typeof saved !== "object") return base;
         if (TABS.includes(saved.tab)) base.tab = saved.tab;
+        // 列の数を変えられなかった頃の保存値は4列
+        const count = saved.slotCount;
+        base.slotCount = Number.isInteger(count) && count >= 1 && count <= SLOT_MAX ? count : SLOT_DEFAULT;
+        for (let n = 1; n <= SLOT_MAX; n++) {
+            const group = `slot${n}`;
+            if (n > base.slotCount) delete base[group];
+            else if (!base[group]) base[group] = attacker({ build: "other" });
+        }
         for (const group of Object.keys(base)) {
             const source = saved[group] || saved[LEGACY_GROUPS[group]];
-            if (group === "tab" || !source) continue;
+            if (group === "tab" || group === "slotCount" || !source || typeof source !== "object") continue;
             const values = { ...base[group] };
             for (const key of Object.keys(values)) {
                 if (key === "picks") continue;
@@ -422,16 +430,26 @@
 
     // 入力表：行 = 項目、列 = キャラ（型）
     // reorder: 列の並べ替えを受け付けるときに渡す (from, to) => void
-    function renderInputs(container, fields, columns, reorder) {
+    // remove: 列の削除を受け付けるときに渡す (index) => void
+    function renderInputs(container, fields, columns, reorder, remove) {
         const table = el("table", { className: "inputs" });
-        if (columns.length > 1) {
-            const grip = (c, i) => reorder ? [createColumnGrip(table, c, i, columns.length, reorder)] : [];
+        if (columns.length > 1 || remove) {
+            const grip = (c, i) => reorder && columns.length > 1 ? [createColumnGrip(table, c, i, columns.length, reorder)] : [];
+            const drop = (c, i) => {
+                if (!remove || columns.length < 2) return [];
+                const button = el("button", { type: "button", className: "column-remove", textContent: "×", title: "この列を削除" });
+                button.setAttribute("aria-label", `${c.label}の列を削除`);
+                button.addEventListener("click", () => {
+                    if (confirm(`「${c.label}」の列を削除しますか？（この列の入力は消えます）`)) remove(i);
+                });
+                return [button];
+            };
+            const foot = (c, i) => el("div", { className: "column-foot" }, [...grip(c, i), createColumnName(c), ...drop(c, i)]);
             table.append(el("thead", {}, [el("tr", {}, [
                 el("th", { scope: "col", textContent: "項目" }),
                 ...columns.map((c, i) => el("th", { scope: "col", className: reorder ? "movable" : "" }, c.build
-                    ? [el("span", { className: "mark", textContent: c.mark }), createInput(BUILD_FIELD, c),
-                        el("div", { className: "column-foot" }, [...grip(c, i), createColumnName(c)])]
-                    : [el("span", { className: "column-label", textContent: c.label }), el("div", { className: "column-foot" }, [...grip(c, i), createColumnName(c)])])),
+                    ? [el("span", { className: "mark", textContent: c.mark }), createInput(BUILD_FIELD, c), foot(c, i)]
+                    : [el("span", { className: "column-label", textContent: c.label }), foot(c, i)])),
             ])]));
             if (reorder) enableColumnDrag(table, reorder);
         }
@@ -489,7 +507,7 @@
         };
         head.addEventListener("pointerdown", (e) => {
             const th = e.target.closest("th.movable");
-            if (!th || e.button !== 0 || e.target.closest("select, input")) return;
+            if (!th || e.button !== 0 || e.target.closest("select, input, .column-remove")) return;
             if (e.pointerType !== "mouse" && !e.target.closest(".column-grip")) return;
             e.preventDefault();
             const from = heads().indexOf(th);
@@ -510,7 +528,7 @@
         head.addEventListener("lostpointercapture", () => end(false));
     }
 
-    // 列の中身（入力値）を並べ替える。番号①〜④・A/Bは位置に付いたまま。
+    // 列の中身（入力値）を並べ替える。番号①②…・A/Bは位置に付いたまま。
     function moveGroups(groups, from, to) {
         const values = groups.map((g) => state[g]);
         values.splice(to, 0, values.splice(from, 1)[0]);
@@ -1050,7 +1068,7 @@
         return renderActualVersus("compare", columns) || bad;
     }
 
-    // プリセット比較：選んだプリセットの型比較①〜④を、今の防御側A・Bに当てて並べる。
+    // プリセット比較：選んだプリセットの型比較の全列を、今の防御側A・Bに当てて並べる。
     // 選択は名前の配列で別に保存する（"" は今の入力）
     const SORT_KEY = "pvpDamageCalc.presetSort.v1";
     let presetSort = (() => {
@@ -1115,11 +1133,36 @@
     }
 
     function renderCompareAttackers() {
-        renderInputs(document.getElementById("compare-att"), ATTACK_FIELDS, compareColumns(), (from, to) => {
-            moveGroups(SLOTS.map((s) => s.group), from, to);
-            renderCompareAttackers();
-            update();
+        const container = document.getElementById("compare-att");
+        const refresh = () => { renderCompareAttackers(); update(); };
+        renderInputs(container, ATTACK_FIELDS, compareColumns(), (from, to) => {
+            moveGroups(slotGroups(), from, to);
+            refresh();
+        }, removeSlot.bind(null, refresh));
+        const add = el("button", { type: "button", className: "chip add-column", textContent: "＋ 列を追加",
+            disabled: state.slotCount >= SLOT_MAX, title: "いちばん右の列を複製して追加します" });
+        add.addEventListener("click", () => {
+            if (state.slotCount >= SLOT_MAX) return;
+            const last = state[`slot${state.slotCount}`];
+            state.slotCount += 1;
+            state[`slot${state.slotCount}`] = { ...JSON.parse(JSON.stringify(last)), name: "" };
+            refresh();
+            container.scrollLeft = container.scrollWidth;
         });
+        container.prepend(el("div", { className: "column-actions" }, [add,
+            el("span", { className: "note", textContent: `${state.slotCount}列（最大${SLOT_MAX}列）・× で列を削除` })]));
+    }
+
+    // 列を削除して、右側の列を1つずつ左に詰める
+    function removeSlot(done, index) {
+        const groups = slotGroups();
+        if (groups.length < 2) return;
+        const values = groups.map((g) => state[g]);
+        values.splice(index, 1);
+        delete state[groups[groups.length - 1]];
+        values.forEach((v, i) => { state[groups[i]] = v; });
+        state.slotCount = values.length;
+        done();
     }
 
     function renderCompareDefenders() {
